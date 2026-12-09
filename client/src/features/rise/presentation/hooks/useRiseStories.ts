@@ -1,13 +1,17 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { isErr } from "#core/appCore/domain/AppCore.type";
-import type { RiseService } from "../../app/rise.service";
-import type { DecisionAnswer, RiseStory, RiseStoryDecision } from "../../domain/rise.entity";
-import { RiseRules } from "../../domain/rise.rules";
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { isErr } from '#core/appCore/domain/AppCore.type';
+import type { RiseService } from '../../app/rise.service';
+import type {
+  DecisionAnswer,
+  RiseStory,
+  RiseStoryDecision,
+} from '../../domain/rise.entity';
+import { RiseRules } from '../../domain/rise.rules';
 
 type RiseState =
-  | { status: "loading" }
-  | { status: "ready"; stories: RiseStory[] }
-  | { status: "error"; message: string };
+  | { status: 'loading' }
+  | { status: 'ready'; stories: RiseStory[] }
+  | { status: 'error'; message: string };
 
 /**
  * Carga las historias de Rise y gestiona las respuestas SÍ/NO.
@@ -16,9 +20,15 @@ type RiseState =
  *   responder), así el índice que el usuario está viendo nunca se desplaza.
  * - `answer` devuelve `true` solo si el backend confirmó la decisión.
  */
-export function useRiseStories(service: RiseService, userName: string | null) {
-  const [state, setState] = useState<RiseState>({ status: "loading" });
-  const [pendingDecisionId, setPendingDecisionId] = useState<string | null>(null);
+export function useRiseStories(
+  service: RiseService,
+  userName: string | null,
+  rootPanelId: string | null = null
+) {
+  const [state, setState] = useState<RiseState>({ status: 'loading' });
+  const [pendingDecisionId, setPendingDecisionId] = useState<string | null>(
+    null
+  );
   const [answerError, setAnswerError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -34,24 +44,30 @@ export function useRiseStories(service: RiseService, userName: string | null) {
     let cancelled = false;
     const now = new Date();
     loadedAtRef.current = now;
-    setState({ status: "loading" });
+    setState({ status: 'loading' });
 
-    void service.loadStories({ now, userName: userNameRef.current }).then((result) => {
+    void service
+      .loadStories({ now, userName: userNameRef.current, rootPanelId })
+      .then((result) => {
       if (cancelled) return;
-      setState(
-        isErr(result)
-          ? { status: "error", message: result.err.message }
-          : { status: "ready", stories: result.value },
-      );
-    });
+        setState(
+          isErr(result)
+            ? { status: 'error', message: result.err.message }
+            : { status: 'ready', stories: result.value }
+        );
+      });
 
     return () => {
       cancelled = true;
     };
-  }, [service, reloadKey]);
+
+  }, [service, reloadKey, rootPanelId]);
 
   const answer = useCallback(
-    async (decision: RiseStoryDecision, value: DecisionAnswer): Promise<boolean> => {
+    async (
+      decision: RiseStoryDecision,
+      value: DecisionAnswer
+    ): Promise<boolean> => {
       if (inFlightRef.current) return false;
       inFlightRef.current = true;
       setPendingDecisionId(decision.id);
@@ -59,8 +75,13 @@ export function useRiseStories(service: RiseService, userName: string | null) {
 
       try {
         const result = await service.answer(
-          { kind: decision.kind, answer: value, panelId: decision.panelId, taskId: decision.taskId },
-          // Misma fecha local con la que se pidió el digest (aunque pase la medianoche).
+          {
+            kind: decision.kind,
+            answer: value,
+            panelId: decision.panelId,
+            taskId: decision.taskId,
+            rootPanelId: rootPanelId ?? undefined,
+          },
           loadedAtRef.current,
         );
 
@@ -70,9 +91,16 @@ export function useRiseStories(service: RiseService, userName: string | null) {
         }
 
         setState((prev) =>
-          prev.status === "ready"
-            ? { status: "ready", stories: RiseRules.applyDecision(prev.stories, result.value, new Date()) }
-            : prev,
+          prev.status === 'ready'
+            ? {
+                status: 'ready',
+                stories: RiseRules.applyDecision(
+                  prev.stories,
+                  result.value,
+                  new Date()
+                ),
+              }
+            : prev
         );
         return true;
       } finally {
@@ -80,15 +108,15 @@ export function useRiseStories(service: RiseService, userName: string | null) {
         setPendingDecisionId(null);
       }
     },
-    [service],
+    [service, rootPanelId]
   );
 
   const reload = useCallback(() => setReloadKey((key) => key + 1), []);
 
   return {
     status: state.status,
-    stories: state.status === "ready" ? state.stories : [],
-    errorMessage: state.status === "error" ? state.message : null,
+    stories: state.status === 'ready' ? state.stories : [],
+    errorMessage: state.status === 'error' ? state.message : null,
     pendingDecisionId,
     answerError,
     answer,

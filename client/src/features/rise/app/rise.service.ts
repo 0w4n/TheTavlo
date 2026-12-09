@@ -15,6 +15,7 @@ import type { RiseRepository } from "./riseRepository.interface";
 export interface LoadStoriesParams {
   now: Date;
   userName: string | null;
+  rootPanelId?: string | null;
 }
 
 function toAppErr(error: unknown, fallback: string): AppErr {
@@ -30,10 +31,10 @@ export class RiseService {
   constructor(private repository: RiseRepository) {}
 
   /** Trae el digest y lo convierte en historias listas para pintar. */
-  async loadStories({ now, userName }: LoadStoriesParams): Promise<ResultApp<RiseStory[], AppErr>> {
+  async loadStories({ now, userName, rootPanelId = null }: LoadStoriesParams): Promise<ResultApp<RiseStory[], AppErr>> {
     try {
-      const digest = await this.repository.getDigest(RiseRules.toDateKey(now));
-      return ok(RiseRules.buildStories({ digest, now, userName }));
+      const digest = await this.repository.getDigest(RiseRules.toDateKey(now), rootPanelId);
+      return ok(RiseRules.buildStories({ digest, now, userName, rootPanelId }));
     } catch (error) {
       return err(toAppErr(error, "No pudimos preparar tu repaso del día"));
     }

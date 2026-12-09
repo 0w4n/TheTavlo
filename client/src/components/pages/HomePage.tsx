@@ -1,22 +1,23 @@
-import { Header } from "#components/organisms/header";
-import useWidgets from "#features/widgets/presentation/hooks/useWidgets";
-import { DateTimeBadge } from "#components/atoms/datetimebadge";
-import { Dashboard } from "#components/organisms/dashboard/dashboard";
-import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
-import { EditModeButton } from "#components/molecules/toolbar/toolBar";
-import useAuth from "#core/auth/presentation/hooks/useAuth";
-import { RiseStoriesHost } from "#features/rise";
-import { Modal, ModalHeader, ModalBody } from "#components/molecules/modal";
-import { useDocumentTitle } from "#core/routing/useDocumentTitle";
-import { useOnBoardingBootstrap } from "#features/onBoarding/presentation/hooks/useOnBoardingBootstrap";
-import { buildUserMenuAction } from "#components/organisms/header/userMenuAction";
-import usePanels from "#features/panels/presentation/hooks/usePanels";
-import LoadingPage from "./LoadingPage";
-import useGlobalContext from "#core/globalContext/hooks/useGlobalContext";
+import { Header } from '#components/organisms/header';
+import useWidgets from '#features/widgets/presentation/hooks/useWidgets';
+import { Dashboard } from '#components/organisms/dashboard/dashboard';
+import { useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { EditModeButton } from '#components/molecules/toolbar/toolBar';
+import useAuth from '#core/auth/presentation/hooks/useAuth';
+import { RiseStoriesHost, useRiseRoute } from '#features/rise';
+import { Modal, ModalHeader, ModalBody } from '#components/molecules/modal';
+import { useDocumentTitle } from '#core/routing/useDocumentTitle';
+import { useOnBoardingBootstrap } from '#features/onBoarding/presentation/hooks/useOnBoardingBootstrap';
+import { buildUserMenuAction } from '#components/organisms/header/userMenuAction';
+import usePanels from '#features/panels/presentation/hooks/usePanels';
+import LoadingPage from './LoadingPage';
+import useGlobalContext from '#core/globalContext/hooks/useGlobalContext';
+import PanelActionButtons from '#components/molecules/panelActions/panelActions';
+import useChildPanelsStatus from '#features/panels/presentation/hooks/useChildPanelsStatus';
 
 export default function HomePage() {
-  useDocumentTitle("Inicio");
+  useDocumentTitle('Inicio');
   const { fetchHomePanel } = usePanels();
 
   useEffect(() => {
@@ -28,15 +29,16 @@ export default function HomePage() {
   // nada si no hay un plan pendiente — ver useOnBoardingBootstrap.ts.
   useOnBoardingBootstrap();
 
-  const [riseOpen, setRiseOpen] = useState(false);
+  // Rise se abre desde su widget del dashboard (?rise). Home → sin rootPanelId = todos los paneles.
+  const rise = useRiseRoute();
 
   return (
     <>
       <NeedsPanelModal />
       <InvalidPanelNotice />
-      <HomePageComponent onOpenRise={() => setRiseOpen(true)} />
-      {/* Overlay inmersivo: el dashboard sigue montado debajo (no se recarga al cerrar). */}
-      {riseOpen && <RiseStoriesHost onClose={() => setRiseOpen(false)} />}
+      <HomePageComponent />
+      {/* Overlay a pantalla completa; el dashboard sigue montado debajo. */}
+      {rise.isOpen && <RiseStoriesHost onClose={rise.close} />}
     </>
   );
 }
@@ -50,12 +52,12 @@ export default function HomePage() {
  */
 function NeedsPanelModal() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const openModal = searchParams.get("openModal");
+  const openModal = searchParams.get('openModal');
 
   if (!openModal) return null;
 
   const close = () => {
-    searchParams.delete("openModal");
+    searchParams.delete('openModal');
     setSearchParams(searchParams, { replace: true });
   };
 
@@ -81,12 +83,12 @@ function NeedsPanelModal() {
  */
 function InvalidPanelNotice() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const invalidPanel = searchParams.get("invalidPanel");
+  const invalidPanel = searchParams.get('invalidPanel');
 
   if (!invalidPanel) return null;
 
   const close = () => {
-    searchParams.delete("invalidPanel");
+    searchParams.delete('invalidPanel');
     setSearchParams(searchParams, { replace: true });
   };
 
@@ -103,12 +105,14 @@ function InvalidPanelNotice() {
   );
 }
 
-function HomePageComponent({ onOpenRise }: { onOpenRise: () => void }) {
+function HomePageComponent() {
   const { signOut } = useAuth();
   const { state } = useGlobalContext();
+  // Antes del return temprano para respetar el orden de hooks.
+  const childPanelsStatus = useChildPanelsStatus();
 
-  if (state.status === "loading") {
-    console.log("LoadingPage for Blobatar");
+  if (state.status === 'loading') {
+    console.log('LoadingPage for Blobatar');
     return <LoadingPage />;
   }
 
@@ -128,7 +132,7 @@ function HomePageComponent({ onOpenRise }: { onOpenRise: () => void }) {
       <Header
         actions={[
           {
-            type: "children",
+            type: 'children',
             children: (
               <EditModeButton
                 editMode={widgetsState.editMode}
@@ -139,12 +143,30 @@ function HomePageComponent({ onOpenRise }: { onOpenRise: () => void }) {
           buildUserMenuAction({
             userId: state.state.user.userId,
             onSignOut: signOut,
+            extraOptions: [
+              {
+                icon: 'file-text',
+                label: 'Docs',
+                onClick: () => {
+                  window.location.assign(`${URL}/docs`);
+                },
+              },
+              {
+                icon: 'help-circle',
+                label: 'Help',
+                onClick: () => {
+                  window.location.assign(`${URL}/help`);
+                },
+              },
+            ],
           }),
         ]}
-        dateTimeItem={<DateTimeBadge onClick={onOpenRise} />}
       />
       {/* <PluginRuntimeProvider scope={{ ownerId, ownerAccountType, panelId }} readOnly={role === "viewer"} onToast={showToast}> */}
-        <Dashboard widgetState={widgetsState} />
+      {/* Solo si Home no tiene paneles hijos (y ya terminó de cargarlos).
+          Primario → modal de Plantillas · secundario → modal de Widgets. */}
+      {childPanelsStatus === 'empty' && <PanelActionButtons parentChainIds={[]} />}
+      <Dashboard widgetState={widgetsState} />
       {/* </PluginRuntimeProvider> */}
     </>
   );

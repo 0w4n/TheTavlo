@@ -93,10 +93,6 @@
   height: 1.25rem;
 }
 
-.header__datetime{
-  display: flex;
-}
-
 /* ============================================
    RIGHT CONTENT
    ============================================ */
@@ -105,23 +101,6 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-4);
-}
-
-/* ============================================
-   RIGHT CONTENT
-   ============================================ */
-
-/* Agrupador solo estructural */
-
-.header__right > .header__actions-group {
-  display: flex;
-  flex-direction: row;
-  gap: var(--spacing-2);
-}
-
-.header__actions-group > * {
-  background-color: var(--color-surface);
-  border-radius: 10px;
 }
 
 .header__actions {

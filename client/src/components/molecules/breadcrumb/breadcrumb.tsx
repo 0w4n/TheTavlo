@@ -5,6 +5,7 @@ import Icon from "#shared/ui/atoms/icons";
 import { Dropdown } from "#components/molecules/dropdown";
 import "./breadcrumb.css";
 import { Button } from "#components/atoms/button";
+import ConvertToTemplateDialog from "#features/panels/components/templates/modal/ConvertToTemplateDialog";
 
 interface Crumb {
   id: string;
@@ -23,6 +24,12 @@ export interface BreadcrumbProps {
    */
   currentLabel?: string;
   currentIcon?: string;
+  /**
+   * Muestra el menú de 3 puntos verticales (⋮) con "Convertirlo en plantilla".
+   * Solo el dueño puede convertir un panel (el backend lee de sus paneles).
+   * @default true
+   */
+  canConvertToTemplate?: boolean;
 }
 
 /** A partir de cuántos crumbs navegables colapsamos los del medio en un "…". */
@@ -53,6 +60,7 @@ export default function Breadcrumb({
   panels,
   currentLabel,
   currentIcon,
+  canConvertToTemplate = true,
 }: BreadcrumbProps) {
   const navigate = useNavigate();
 
@@ -140,6 +148,34 @@ export default function Breadcrumb({
           </span>
         </li>
       </ol>
+
+      {canConvertToTemplate && (
+        <Dropdown
+          position="bottom-end"
+          className="breadcrumb__menu"
+          trigger={
+            <span
+              className="breadcrumb__menu-trigger"
+              aria-label="Más acciones del panel"
+              title="Más acciones del panel"
+            >
+              <Icon name="IconDotsVertical" size={16} aria-hidden="true" />
+            </span>
+          }
+        >
+          <Dropdown.Item
+            icon="IconTemplate"
+            label="Convertirlo en plantilla"
+            portalModal
+            render={(onClose) => (
+              <ConvertToTemplateDialog
+                panel={panels[panels.length - 1]}
+                onClose={onClose}
+              />
+            )}
+          />
+        </Dropdown>
+      )}
     </nav>
   );
 }

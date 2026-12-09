@@ -60,7 +60,6 @@ export interface HeaderProps extends HTMLAttributes<HTMLElement> {
   leftContent?: ReactNode;
   actions?: HeaderAction[];
   rightContent?: ReactNode;
-  dateTimeItem?: ReactNode;
 }
 
 export function isIconTrigger(

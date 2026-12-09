@@ -1,4 +1,3 @@
-// Utilidades SOLO para tests de estadísticas de tareas.
 import { Timestamp } from "firebase/firestore";
 import {
   TaskPhase,
@@ -7,12 +6,17 @@ import {
   type TaskSubmission,
 } from "../domain/task.entity";
 
-/** Domingo 25-oct-2026, mediodía (hora local). Fijo para tests deterministas. */
-export const NOW = new Date(2026, 9, 25, 12, 0, 0);
+/**
+ * Domingo 25-oct-2026, mediodía UTC. Fijo para tests deterministas.
+ * Se construye en UTC (igual que `at`) para que `NOW` y `at(0)` coincidan en
+ * cualquier zona horaria; con hora local, el cambio de horario de ese día en
+ * Europa desplazaba las diferencias de días/horas.
+ */
+export const NOW = new Date(Date.UTC(2026, 9, 25, 12, 0, 0));
 
 /** `NOW` desplazado `days` días (puede ser negativo) y a la hora indicada. */
 export function at(days: number, hour = 12, minute = 0): Date {
-  return new Date(2026, 9, 25 + days, hour, minute, 0);
+  return new Date(Date.UTC(2026, 9, 25 + days, hour, minute, 0));
 }
 
 let counter = 0;

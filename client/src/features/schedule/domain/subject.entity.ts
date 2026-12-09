@@ -1,11 +1,7 @@
-import type { DocumentReference, Timestamp } from "firebase/firestore";
+import type { DocumentReference, Timestamp } from 'firebase/firestore';
 
 export type ExamType =
-  | "parcial"
-  | "final"
-  | "recuperacion"
-  | "practico"
-  | "otro";
+  'parcial' | 'final' | 'recuperacion' | 'practico' | 'otro';
 
 export interface SubjectExamInfo {
   hasExam: true;
@@ -39,13 +35,12 @@ export interface Subject {
   updatedAt: Timestamp;
 }
 
-export type CreateSubjectDTO = Omit<Subject, "id" | "isArchived">;
-export type UpdateSubjectDTO = Partial<
-  Omit<CreateSubjectDTO, "createdAt" | "scheduleId">
+export type CreateSubjectDTO = Omit<
+  Subject,
+  'id' | 'isArchived' | 'scheduleId'
 >;
+export type UpdateSubjectDTO = Partial<Omit<CreateSubjectDTO, 'createdAt'>>;
 
-export function hasExam(
-  exam: Subject["exam"],
-): exam is SubjectExamInfo {
+export function hasExam(exam: Subject['exam']): exam is SubjectExamInfo {
   return exam !== null && exam.hasExam === true;
 }

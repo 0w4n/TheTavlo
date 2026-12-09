@@ -129,3 +129,25 @@
     max-width: 6.5rem;
   }
 }
+
+/* Menú ⋮ con acciones del panel ("Convertirlo en plantilla"). */
+.breadcrumb__menu {
+  flex-shrink: 0;
+  margin-left: var(--spacing-1);
+}
+
+.breadcrumb__menu-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-md, 0.625rem);
+  cursor: pointer;
+  color: inherit;
+  transition: background var(--duration-fast, 150ms);
+}
+
+.breadcrumb__menu-trigger:hover {
+  background: rgba(255, 255, 255, 0.12);
+}

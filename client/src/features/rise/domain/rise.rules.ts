@@ -42,6 +42,7 @@ export interface BuildStoriesInput {
   digest: RiseDigest;
   now: Date;
   userName: string | null;
+  rootPanelId?: string | null;
 }
 
 export interface DecisionOutcome {
@@ -63,6 +64,10 @@ export class RiseRules {
   /** Debe coincidir con `decisionIdOf` del backend (rise.router.ts). */
   static postponeDecisionId(panelId: string, taskId: string): string {
     return `postpone_${panelId}_${taskId}`;
+  }
+
+  static workdayDecisionId(rootPanelId?: string | null): string {
+    return rootPanelId ? `${WORKDAY_DECISION_ID}_${rootPanelId}` : WORKDAY_DECISION_ID;
   }
 
   static greetingFor(now: Date): string {
@@ -157,7 +162,7 @@ export class RiseRules {
    * construye una vez al abrir Rise y luego solo se parchea con
    * `applyDecision` (así los índices no se mueven mientras el usuario navega).
    */
-  static buildStories({ digest, now, userName }: BuildStoriesInput): RiseStory[] {
+  static buildStories({ digest, now, userName, rootPanelId = null }: BuildStoriesInput): RiseStory[] {
     const name = userName?.trim() ? userName.trim() : null;
     const greeting = `${this.greetingFor(now)}${name ? `, ${name}` : ""}`;
     const dateKey = this.toDateKey(now);
@@ -261,14 +266,16 @@ export class RiseRules {
 
     // 5 · Reprogramar el horario de hoy (si hay carga)
     const pendingToday = tasks.filter((task) => task.endAt.getTime() <= now.getTime() + DAY_MS).length;
-    const workdayRecord = digest.decisions[WORKDAY_DECISION_ID];
+    const workdayId = this.workdayDecisionId(rootPanelId);
+    const workdayRecord = digest.decisions[workdayId];
+
     if (pendingToday >= WORKDAY_MIN_PENDING || workdayRecord) {
       stories.push({
         id: "workday",
         kind: "workday",
         pendingToday,
         decision: {
-          id: WORKDAY_DECISION_ID,
+          id: workdayId,
           kind: "reschedule_workday",
           question: "¿Quieres reprogramar tu horario de trabajo para hoy?",
           hint: "Te propongo bloques de enfoque de 50 min, empezando por lo más urgente.",

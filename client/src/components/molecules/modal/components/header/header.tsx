@@ -11,6 +11,7 @@ export function ModalHeader({
   onClose,
   title,
   icon,
+  onOpenAsPage,
   ...props
 }: ModalHeaderProps) {
   // Si estamos dentro de un <Modal>, usamos su cierre animado
@@ -25,13 +26,29 @@ export function ModalHeader({
         <span className="modal__header--content-title">{title}</span>
       </div>
 
-      <Button
-        className="modal__close-button"
-        onClick={handleClose}
-        aria-label="Cerrar modal"
-        type="button"
-        icon="IconX"
-      />
+      <div className="modal__header--actions">
+        {onOpenAsPage && (
+          // Al navegar, la página actual se desmonta junto con el <Modal>: su
+          // cleanup libera el scroll lock y restaura el foco.
+          <Button
+            className="modal__open-page-button"
+            variant="ghost"
+            icon="IconExternalLink"
+            iconSize={18}
+            type="button"
+            aria-label="Abrir en página completa"
+            title="Abrir en página completa"
+            onClick={onOpenAsPage}
+          />
+        )}
+        <Button
+          className="modal__close-button"
+          onClick={handleClose}
+          aria-label="Cerrar modal"
+          type="button"
+          icon="IconX"
+        />
+      </div>
     </div>
   );
 }

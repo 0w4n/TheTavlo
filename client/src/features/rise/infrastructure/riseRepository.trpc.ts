@@ -104,8 +104,8 @@ function toDigest(wire: WireDigest): RiseDigest {
 }
 
 export class TrpcRiseRepository implements RiseRepository {
-  async getDigest(dateKey: string): Promise<RiseDigest> {
-    return toDigest(await trpcQuery<WireDigest>("rise.digest", { dateKey }));
+  async getDigest(dateKey: string, rootPanelId?: string | null): Promise<RiseDigest> {
+    return toDigest(await trpcQuery<WireDigest>("rise.digest", { dateKey, rootPanelId: rootPanelId ?? null }));
   }
 
   async answer(input: RiseAnswerInput): Promise<RiseAnswerResult> {

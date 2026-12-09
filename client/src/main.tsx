@@ -1,8 +1,18 @@
 import { StrictMode, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 
+import "./styles/light.css";
+import "./styles/light-mc.css";
+import "./styles/light-hc.css";
+import "./styles/dark.css";
+import "./styles/dark-mc.css";
+import "./styles/dark-hc.css";
+import "./styles/tokens-bridge.css";
 import "./index.css";
 import "@tabler/icons-webfont/dist/tabler-icons.min.css";
+import { bootstrapTheme } from "#shared/themes/themeBootstrap";
+
+bootstrapTheme();
 
 const LandingPage = lazy(() => import("#components/pages/LandingPage"));
 const LEGACY = ["/login", "/home", "/invitation", "/shared"];

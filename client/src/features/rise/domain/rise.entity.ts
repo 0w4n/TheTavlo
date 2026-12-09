@@ -67,6 +67,7 @@ export interface RiseAnswerInput {
   dateKey: string;
   panelId?: string;
   taskId?: string;
+  rootPanelId?: string;
 }
 
 export interface RiseAnswerResult {

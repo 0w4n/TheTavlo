@@ -4,12 +4,12 @@ import type {
   QueryDocumentSnapshot,
   SnapshotOptions,
   WithFieldValue,
-} from "firebase/firestore";
-import type { Schedule } from "../domain/schedule.entity";
-import type { Subject } from "../domain/subject.entity";
-import type { ClassSlot } from "../domain/classSlot.entity";
-import type { OccurrenceException } from "../domain/occurrenceException.entity";
-import type { AttendanceRecord } from "../domain/attendanceRecord.entity";
+} from 'firebase/firestore';
+import type { Schedule } from '../domain/schedule.entity';
+import type { Subject } from '../domain/subject.entity';
+import type { ClassSlot } from '../domain/classSlot.entity';
+import type { OccurrenceException } from '../domain/occurrenceException.entity';
+import type { AttendanceRecord } from '../domain/attendanceRecord.entity';
 
 function stripId<T extends { id: string }>(value: T): DocumentData {
   const { id: _id, ...data } = value;
@@ -19,7 +19,10 @@ function stripId<T extends { id: string }>(value: T): DocumentData {
 export const scheduleConverter: FirestoreDataConverter<Schedule> = {
   toFirestore: (schedule: WithFieldValue<Schedule>) =>
     stripId(schedule as Schedule),
-  fromFirestore: (snapshot: QueryDocumentSnapshot, options: SnapshotOptions): Schedule => {
+  fromFirestore: (
+    snapshot: QueryDocumentSnapshot,
+    options: SnapshotOptions
+  ): Schedule => {
     const data = snapshot.data(options);
     return {
       id: snapshot.id,
@@ -36,8 +39,12 @@ export const scheduleConverter: FirestoreDataConverter<Schedule> = {
 };
 
 export const subjectConverter: FirestoreDataConverter<Subject> = {
-  toFirestore: (subject: WithFieldValue<Subject>) => stripId(subject as Subject),
-  fromFirestore: (snapshot: QueryDocumentSnapshot, options: SnapshotOptions): Subject => {
+  toFirestore: (subject: WithFieldValue<Subject>) =>
+    stripId(subject as Subject),
+  fromFirestore: (
+    snapshot: QueryDocumentSnapshot,
+    options: SnapshotOptions
+  ): Subject => {
     const data = snapshot.data(options);
     return {
       id: snapshot.id,
@@ -55,7 +62,10 @@ export const subjectConverter: FirestoreDataConverter<Subject> = {
 
 export const classSlotConverter: FirestoreDataConverter<ClassSlot> = {
   toFirestore: (slot: WithFieldValue<ClassSlot>) => stripId(slot as ClassSlot),
-  fromFirestore: (snapshot: QueryDocumentSnapshot, options: SnapshotOptions): ClassSlot => {
+  fromFirestore: (
+    snapshot: QueryDocumentSnapshot,
+    options: SnapshotOptions
+  ): ClassSlot => {
     const data = snapshot.data(options);
     return {
       id: snapshot.id,
@@ -80,47 +90,49 @@ export const classSlotConverter: FirestoreDataConverter<ClassSlot> = {
   },
 };
 
-export const occurrenceExceptionConverter: FirestoreDataConverter<OccurrenceException> = {
-  toFirestore: (exception: WithFieldValue<OccurrenceException>) =>
-    stripId(exception as OccurrenceException),
-  fromFirestore: (
-    snapshot: QueryDocumentSnapshot,
-    options: SnapshotOptions,
-  ): OccurrenceException => {
-    const data = snapshot.data(options);
-    return {
-      id: snapshot.id,
-      slotGroupId: data.slotGroupId,
-      scheduleId: data.scheduleId,
-      date: data.date,
-      kind: data.kind,
-      overrides: data.overrides,
-      status: data.status,
-      supersedes: data.supersedes ?? null,
-      reason: data.reason,
-      createdAt: data.createdAt,
-    };
-  },
-};
+export const occurrenceExceptionConverter: FirestoreDataConverter<OccurrenceException> =
+  {
+    toFirestore: (exception: WithFieldValue<OccurrenceException>) =>
+      stripId(exception as OccurrenceException),
+    fromFirestore: (
+      snapshot: QueryDocumentSnapshot,
+      options: SnapshotOptions
+    ): OccurrenceException => {
+      const data = snapshot.data(options);
+      return {
+        id: snapshot.id,
+        slotGroupId: data.slotGroupId,
+        scheduleId: data.scheduleId,
+        date: data.date,
+        kind: data.kind,
+        overrides: data.overrides,
+        status: data.status,
+        supersedes: data.supersedes ?? null,
+        reason: data.reason,
+        createdAt: data.createdAt,
+      };
+    },
+  };
 
-export const attendanceRecordConverter: FirestoreDataConverter<AttendanceRecord> = {
-  toFirestore: (record: WithFieldValue<AttendanceRecord>) =>
-    stripId(record as AttendanceRecord),
-  fromFirestore: (
-    snapshot: QueryDocumentSnapshot,
-    options: SnapshotOptions,
-  ): AttendanceRecord => {
-    const data = snapshot.data(options);
-    return {
-      id: snapshot.id,
-      slotGroupId: data.slotGroupId,
-      scheduleId: data.scheduleId,
-      subjectId: data.subjectId,
-      date: data.date,
-      status: data.status,
-      reason: data.reason,
-      createdAt: data.createdAt,
-      updatedAt: data.updatedAt,
-    };
-  },
-};
+export const attendanceRecordConverter: FirestoreDataConverter<AttendanceRecord> =
+  {
+    toFirestore: (record: WithFieldValue<AttendanceRecord>) =>
+      stripId(record as AttendanceRecord),
+    fromFirestore: (
+      snapshot: QueryDocumentSnapshot,
+      options: SnapshotOptions
+    ): AttendanceRecord => {
+      const data = snapshot.data(options);
+      return {
+        id: snapshot.id,
+        slotGroupId: data.slotGroupId,
+        scheduleId: data.scheduleId,
+        subjectId: data.subjectId,
+        date: data.date,
+        status: data.status,
+        reason: data.reason,
+        createdAt: data.createdAt,
+        updatedAt: data.updatedAt,
+      };
+    },
+  };

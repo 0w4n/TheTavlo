@@ -1,12 +1,15 @@
 import type { DropdownItemProps } from "#components/molecules/dropdown";
 import { UserAvatar } from "#components/atoms/userAvatar/UserAvatar";
+import { MarketplaceModal } from "#features/marketplace";
 import type { HeaderAction } from "./header.types";
 
 interface UserMenuOptions {
   userId: string;
   onSignOut: () => void;
-  /** Opciones extra que van ANTES de Ajustes (p. ej. compartir el panel). */
+  /** Opciones extra que van ANTES de Marketplace/Ajustes (p. ej. compartir el panel). */
   extraOptions?: DropdownItemProps[];
+  /** Muestra "Marketplace" (modal con los plugins instalados primero). @default true */
+  includeMarketplace?: boolean;
 }
 
 /**
@@ -18,13 +21,22 @@ export function buildUserMenuAction({
   userId,
   onSignOut,
   extraOptions = [],
+  includeMarketplace = true,
 }: UserMenuOptions): HeaderAction {
+  const marketplaceOption: DropdownItemProps = {
+    icon: "IconPuzzle",
+    label: "Marketplace",
+    portalModal: true,
+    render: (onClose) => <MarketplaceModal onClose={onClose} />,
+  };
+
   return {
     type: "dropdown",
     childrenTrigger: <UserAvatar name={userId} />,
     className: "header__user-dropdown",
     options: [
       ...extraOptions,
+      ...(includeMarketplace ? [marketplaceOption] : []),
       {
         icon: "IconSettings",
         label: "Ajustes",

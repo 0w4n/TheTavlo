@@ -2,6 +2,13 @@ import { TRPCError } from "@trpc/server";
 import type { Firestore, QueryDocumentSnapshot } from "firebase-admin/firestore";
 import { router, protectedProcedure } from "../../trpc/trpc.js";
 import { asObject, asString } from "../../trpc/validate.js";
+import {
+  convertPanelToTemplate,
+  createPanelFromTemplate,
+  listTemplates,
+  parseConvertPanelToTemplateInput,
+  parseCreatePanelFromTemplateInput,
+} from "./panelTemplates.service.js";
 
 interface PanelInput {
   id?: string;
@@ -159,4 +166,25 @@ export const panelsRouter = router({
     await panelsCollection(ctx).doc(input.id).delete();
     return { id: input.id };
   }),
+
+  // ─── Plantillas ──────────────────────────────────────────────────────────
+
+  listTemplates: protectedProcedure.query(async ({ ctx }) => {
+    const templates = await listTemplates(ctx.db, ctx.user);
+    return templates.map((template) => serializeValue(template));
+  }),
+
+  createPanelFromTemplate: protectedProcedure
+    .input(parseCreatePanelFromTemplateInput)
+    .mutation(async ({ ctx, input }) => {
+      const result = await createPanelFromTemplate(ctx.db, ctx.user, input);
+      return serializeValue(result);
+    }),
+
+  convertPanelToTemplate: protectedProcedure
+    .input(parseConvertPanelToTemplateInput)
+    .mutation(async ({ ctx, input }) => {
+      const template = await convertPanelToTemplate(ctx.db, ctx.user, input);
+      return serializeValue(template);
+    }),
 });

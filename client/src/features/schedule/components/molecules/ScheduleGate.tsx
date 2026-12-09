@@ -60,6 +60,8 @@ export default function ScheduleGate({
   const ctx = useSchedule();
   const { state } = ctx;
 
+  console.debug("ScheduleGate:", state);
+
   const subjects = useMemo(
     () => state.subjects.filter((s) => !s.isArchived),
     [state.subjects],

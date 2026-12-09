@@ -3,6 +3,7 @@ import useTheme from "#shared/themes/presentation/hooks/useTheme";
 import { THEME_PRESETS } from "#shared/themes/domain/theme.preset";
 import type {
   ThemeColors,
+  ThemeContrast,
   ThemeMode,
   ThemePreset,
 } from "#shared/themes/domain/theme.entity";
@@ -188,7 +189,7 @@ export function ThemeSettingsDialog({ onClose }: ThemeSettingsDialogProps) {
 }
 
 function PresetTab() {
-  const { setMode, setPreset } = useTheme();
+  const { config, setMode, setPreset, setContrast } = useTheme();
 
   const modes: Array<{
     key: ThemeMode;
@@ -207,6 +208,13 @@ function PresetTab() {
     },
     { key: "system", label: "Segun sistema", icon: "IconSunMoon" },
   ];
+
+  const contrasts: Array<{ key: ThemeContrast; label: string }> = [
+    { key: "standard", label: "Estándar" },
+    { key: "medium", label: "Medio" },
+    { key: "high", label: "Alto" },
+  ];
+
 
   const presets: Array<{
     key: ThemePreset;
@@ -250,6 +258,30 @@ function PresetTab() {
             >
               <Icon name={mode.icon} />
               <Tooltip id="mode" />
+            </Button>
+          ))}
+        </div>
+      </div>
+
+      <div style={{ marginBottom: "2rem" }}>
+        <h3
+          style={{
+            fontSize: "1rem",
+            marginBottom: "1rem",
+            color: "var(--color-textPrimary)",
+          }}
+        >
+          Contraste
+        </h3>
+        <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
+          {contrasts.map((c) => (
+            <Button
+              key={c.key}
+              variant={(config.contrast ?? "standard") === c.key ? "primary" : "secondary"}
+              size="sm"
+              onClick={() => void setContrast(c.key)}
+            >
+              {c.label}
             </Button>
           ))}
         </div>

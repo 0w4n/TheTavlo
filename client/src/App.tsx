@@ -6,6 +6,9 @@ import { AuthProvider } from '#core/auth/presentation/context/authContext';
 import useAuth from '#core/auth/presentation/hooks/useAuth';
 import LoadingPage from '#components/pages/LoadingPage';
 import { useEffect, useMemo } from 'react';
+import type { ReactNode } from 'react';
+import { ThemeProvider } from '#shared/themes/presentation/context/themeContext';
+import { FirebaseThemeRepository } from '#shared/themes/infrastructure/themeRepository.firebase';
 import { firebaseService } from '#core/appCore/infrastructure/firebase/firebaseConfig';
 import { PanelsProvider } from '#features/panels/presentation/context/panelsContext';
 import { WidgetsProvider } from '#features/widgets/presentation/context/widgetsContext';
@@ -102,10 +105,27 @@ export function AuthenticatedApp() {
   return (
     <AnnouncerProvider>
       <AuthProvider authService={authService}>
-        <RouterProvider router={appRouter} />
+        <AuthenticatedThemeBoundary>
+          <RouterProvider router={appRouter} />
+        </AuthenticatedThemeBoundary>
       </AuthProvider>
     </AnnouncerProvider>
   );
+}
+
+function AuthenticatedThemeBoundary({ children }: { children: ReactNode }) {
+  const { state } = useAuth();
+
+  const themeRepository = useMemo(() => {
+    return new FirebaseThemeRepository(firebaseService.firestore, () => {
+      return state.status === 'authenticated' ? state.user : undefined;
+    });
+  }, [state]);
+
+  // Keep app usable before auth resolves; ThemeProvider will load persisted config once user exists.
+  if (state.status !== 'authenticated') return <>{children}</>;
+
+  return <ThemeProvider themeRepository={themeRepository}>{children}</ThemeProvider>;
 }
 
 export function ProtectedLayout() {

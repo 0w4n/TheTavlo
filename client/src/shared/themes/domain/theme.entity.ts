@@ -1,6 +1,7 @@
 import type { Timestamp } from "firebase/firestore";
 
 export type ThemeMode = "light" | "dark" | "system";
+export type ThemeContrast = "standard" | "medium" | "high";
 export type ThemePreset =
   | "default"
   | "ocean"
@@ -58,6 +59,7 @@ export interface ThemeColors {
 export interface ThemeConfig {
   id: string;
   mode: ThemeMode;
+  contrast: ThemeContrast;
   preset: ThemePreset;
   customColors?: Partial<ThemeColors> | null;
   fontSize: "small" | "medium" | "large";

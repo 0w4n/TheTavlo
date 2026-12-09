@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { forwardRef } from "react";
@@ -25,13 +25,24 @@ function makePanel(id: string): Panel {
 // nos interesa ejercitar sus providers reales acá, solo la lógica propia
 // del componente (qué vista monta según data.kind). ────────────────────────
 
-const { selectPanelMock, signOutMock } = vi.hoisted(() => ({
+const { selectPanelMock, signOutMock, childPanelsStatus } = vi.hoisted(() => ({
   selectPanelMock: vi.fn(),
   signOutMock: vi.fn(),
+  childPanelsStatus: { value: "empty" as "loading" | "empty" | "hasChildren" },
 }));
 
 vi.mock("#core/auth/presentation/hooks/useAuth", () => ({
   default: () => ({ signOut: signOutMock }),
+}));
+
+vi.mock("#features/panels/presentation/hooks/useChildPanelsStatus", () => ({
+  default: () => childPanelsStatus.value,
+}));
+
+vi.mock("#components/molecules/panelActions/panelActions", () => ({
+  default: ({ parentPanelId }: { parentPanelId?: string }) => (
+    <div data-testid="panel-actions">{parentPanelId}</div>
+  ),
 }));
 
 vi.mock("#features/panels/presentation/hooks/usePanels", () => ({
@@ -98,10 +109,6 @@ vi.mock("#components/molecules/toolbar/toolBar", () => ({
   EditModeButton: () => <button>EditMode</button>,
 }));
 
-vi.mock("#components/atoms/datetimebadge", () => ({
-  DateTimeBadge: () => <div>DateTimeBadge</div>,
-}));
-
 vi.mock("#components/molecules/modal", () => ({
   Modal: ({
     children,
@@ -158,6 +165,47 @@ function renderWithLoaderData(data: PanelLoaderData) {
 
   return render(<RouterProvider router={router} />);
 }
+
+describe("PanelRoute — botones de estado vacío en el dashboard", () => {
+  beforeEach(() => {
+    childPanelsStatus.value = "empty";
+  });
+
+  it("panel sin hijos: muestra Plantillas/Widgets del panel actual", async () => {
+    const panel = makePanel("panel-vacio");
+    renderWithLoaderData({ kind: "dashboard", panels: [panel], panel });
+
+    await waitFor(() =>
+      expect(screen.getByTestId("panel-actions")).toHaveTextContent("panel-vacio"),
+    );
+  });
+
+  it("panel con hijos: no muestra el grupo de acciones", async () => {
+    childPanelsStatus.value = "hasChildren";
+    const panel = makePanel("panel-lleno");
+    renderWithLoaderData({ kind: "dashboard", panels: [panel], panel });
+
+    await waitFor(() => expect(screen.getByTestId("dashboard")).toBeInTheDocument());
+    expect(screen.queryByTestId("panel-actions")).not.toBeInTheDocument();
+  });
+
+  it("mientras carga los hijos: no muestra el grupo de acciones", async () => {
+    childPanelsStatus.value = "loading";
+    const panel = makePanel("panel-cargando");
+    renderWithLoaderData({ kind: "dashboard", panels: [panel], panel });
+
+    await waitFor(() => expect(screen.getByTestId("dashboard")).toBeInTheDocument());
+    expect(screen.queryByTestId("panel-actions")).not.toBeInTheDocument();
+  });
+
+  it("las vistas de tareas/calendario nunca muestran el grupo de acciones", async () => {
+    const panel = makePanel("panel-tareas");
+    renderWithLoaderData({ kind: "task-list", panels: [panel], panel });
+
+    await waitFor(() => expect(screen.getByTestId("task-list-page")).toBeInTheDocument());
+    expect(screen.queryByTestId("panel-actions")).not.toBeInTheDocument();
+  });
+});
 
 describe("PanelRoute — monta la vista correcta según data.kind", () => {
   it("kind: 'dashboard' → renderiza el Dashboard y selecciona el panel activo", async () => {

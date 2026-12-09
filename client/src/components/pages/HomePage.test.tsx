@@ -1,9 +1,17 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, fireEvent, waitFor, type RenderResult } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
 // ─── Mocks — el foco de este test es CUÁNDO se abren los modales según los
 // query params de la URL, no el contenido visual de Header/Dashboard/Rise. ─
+
+const { childPanelsStatus } = vi.hoisted(() => ({
+  childPanelsStatus: { value: "empty" as "loading" | "empty" | "hasChildren" },
+}));
+
+vi.mock("#features/panels/presentation/hooks/useChildPanelsStatus", () => ({
+  default: () => childPanelsStatus.value,
+}));
 
 vi.mock("#core/globalContext/hooks/useGlobalContext", () => ({
   default: () => ({
@@ -34,12 +42,13 @@ vi.mock("#components/molecules/toolbar/toolBar", () => ({
   EditModeButton: () => <button>EditMode</button>,
 }));
 
-vi.mock("#components/atoms/datetimebadge", () => ({
-  DateTimeBadge: () => <div>DateTimeBadge</div>,
+vi.mock("#components/molecules/panelActions/panelActions", () => ({
+  default: () => <div data-testid="panel-actions" />,
 }));
 
 vi.mock("#features/rise", () => ({
   RiseStoriesHost: () => <div data-testid="rise" />,
+  useRiseRoute: () => ({ isOpen: false, open: () => {}, close: () => {} }),
 }));
 
 vi.mock("#components/molecules/modal", () => ({
@@ -91,7 +100,32 @@ function renderHomePage(initialEntry: string): RenderResult {
   );
 }
 
+describe("HomePage — botones de estado vacío (Plantillas / Widgets)", () => {
+  it("sin paneles hijos: muestra el grupo de acciones", () => {
+    childPanelsStatus.value = "empty";
+    renderHomePage("/home");
+    expect(screen.getByTestId("panel-actions")).toBeInTheDocument();
+  });
+
+  it("con al menos un panel hijo: no muestra el grupo de acciones", () => {
+    childPanelsStatus.value = "hasChildren";
+    renderHomePage("/home");
+    expect(screen.queryByTestId("panel-actions")).not.toBeInTheDocument();
+  });
+
+  it("mientras carga los hijos: no muestra el grupo (evita parpadeo)", () => {
+    childPanelsStatus.value = "loading";
+    renderHomePage("/home");
+    expect(screen.queryByTestId("panel-actions")).not.toBeInTheDocument();
+    expect(screen.getByTestId("dashboard")).toBeInTheDocument();
+  });
+});
+
 describe("HomePage — modales especiales según query params", () => {
+  beforeEach(() => {
+    childPanelsStatus.value = "empty";
+  });
+
   it("sin query params: no muestra ningún modal, sí el dashboard", () => {
     renderHomePage("/home");
 

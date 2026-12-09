@@ -12,11 +12,15 @@ export function InstallDialog({ plugin, onConfirm, onCancel }: Props) {
   const confirmRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     confirmRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onCancel();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    // Captura en window: Esc cancela SOLO este diálogo y no cierra también el modal de debajo.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      onCancel();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, [onCancel]);
-
   return (
     <div className="mkt-backdrop" onClick={onCancel}>
       <div className="mkt-dialog" role="dialog" aria-modal="true" aria-labelledby="mkt-dlg-title" onClick={(e) => e.stopPropagation()}>

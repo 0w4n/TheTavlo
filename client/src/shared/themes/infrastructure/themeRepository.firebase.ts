@@ -45,12 +45,13 @@ export class FirebaseThemeRepository {
     const data = docSnap.data();
     return {
       id: docSnap.id,
-      mode: data.mode,
-      preset: data.preset,
-      customColors: data.customColors,
-      fontSize: data.fontSize,
-      borderRadius: data.borderRadius,
-      animations: data.animations,
+      mode: data.mode ?? "system",
+      contrast: data.contrast ?? "standard",
+      preset: data.preset ?? "default",
+      customColors: data.customColors ?? null,
+      fontSize: data.fontSize ?? "medium",
+      borderRadius: data.borderRadius ?? "rounded",
+      animations: data.animations ?? true,
       createdAt: data.createdAt.toDate(),
       updatedAt: data.updatedAt.toDate(),
     };
@@ -62,6 +63,7 @@ export class FirebaseThemeRepository {
 
     const themeData = {
       ...config,
+      contrast: config.contrast ?? "standard",
       createdAt: Timestamp.now(),
       updatedAt: Timestamp.now(),
     };

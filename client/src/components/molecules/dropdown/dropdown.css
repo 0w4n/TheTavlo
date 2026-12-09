@@ -31,6 +31,9 @@
   z-index: var(--z-dropdown);
 
   overflow-y: auto;
+  /* Nunca más ancho que el viewport (dropdown.tsx voltea el eje horizontal
+     con useViewportPlacement; esto cubre el caso extremo de 320px). */
+  max-width: calc(100vw - 2 * var(--spacing-2));
 
   background-color: var(--color-backgroundSecondary);
   border-radius: var(--radius-lg);

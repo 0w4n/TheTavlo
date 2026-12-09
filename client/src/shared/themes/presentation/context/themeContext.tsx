@@ -3,6 +3,7 @@ import type { FirebaseThemeRepository } from "../../infrastructure/themeReposito
 import type {
   ThemeColors,
   ThemeConfig,
+  ThemeContrast,
   ThemeMode,
   ThemePreset,
 } from "../../domain/theme.entity.js";
@@ -14,12 +15,17 @@ import {
   useMemo,
 } from "react";
 import { Timestamp } from "firebase/firestore";
+import {
+  applyThemePreference,
+  storeThemePreference,
+} from "#shared/themes/themeBootstrap";
 
 type ThemeContextValue = {
   config: ThemeConfig;
   colors: ThemeColors;
   isDark: boolean;
   setMode: (mode: ThemeMode) => Promise<void>;
+  setContrast: (contrast: ThemeContrast) => Promise<void>;
   setPreset: (preset: ThemePreset) => Promise<void>;
   setCustomColor: (key: keyof ThemeColors, value: string) => Promise<void>;
   setFontSize: (size: ThemeConfig["fontSize"]) => Promise<void>;
@@ -30,8 +36,9 @@ type ThemeContextValue = {
 
 export const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
-const DEFAULT_THEME_CONFIG: Omit<ThemeConfig, "id" | "userId"> = {
+const DEFAULT_THEME_CONFIG: Omit<ThemeConfig, "id"> = {
   mode: "system",
+  contrast: "standard",
   preset: "default",
   fontSize: "medium",
   borderRadius: "rounded",
@@ -39,6 +46,34 @@ const DEFAULT_THEME_CONFIG: Omit<ThemeConfig, "id" | "userId"> = {
   createdAt: Timestamp.now(),
   updatedAt: Timestamp.now(),
 };
+
+const THEME_CLASSES = [
+  "light",
+  "dark",
+  "light-medium-contrast",
+  "dark-medium-contrast",
+  "light-high-contrast",
+  "dark-high-contrast",
+] as const;
+
+function applyThemeClass(mode: ThemeMode, contrast: ThemeContrast) {
+  const className = applyThemePreference({ mode, contrast });
+  // Keep legacy .dark selector support used by existing code.
+  const root = document.documentElement;
+  if (className.startsWith("dark")) root.classList.add("dark");
+  else root.classList.remove("dark");
+  return className;
+}
+
+function clearCustomColorVars(root: HTMLElement) {
+  // Remove only inline vars we manage (legacy --color-* custom palette).
+  const toRemove: string[] = [];
+  for (let i = 0; i < root.style.length; i++) {
+    const name = root.style[i];
+    if (name.startsWith("--color-")) toRemove.push(name);
+  }
+  toRemove.forEach((name) => root.style.removeProperty(name));
+}
 
 export function ThemeProvider({
   children,
@@ -60,12 +95,14 @@ export function ThemeProvider({
       try {
         const saved = await themeRepository.getThemeConfig();
         if (saved) {
-          setConfig(saved);
+          setConfig({
+            ...DEFAULT_THEME_CONFIG,
+            ...saved,
+            contrast: saved.contrast ?? "standard",
+          });
         } else {
-          const newConfig = await themeRepository.saveThemeConfig(
-            DEFAULT_THEME_CONFIG
-          );
-          setConfig(newConfig);
+          const newConfig = await themeRepository.saveThemeConfig(DEFAULT_THEME_CONFIG);
+          setConfig({ ...DEFAULT_THEME_CONFIG, ...newConfig });
         }
       } catch (error) {
         console.error("Error loading theme:", error);
@@ -77,18 +114,26 @@ export function ThemeProvider({
     void loadTheme();
   }, [themeRepository]);
 
+  // Apply theme class early/every change. Also sync localStorage for FOUC-free bootstrap.
+  useEffect(() => {
+    storeThemePreference({ mode: config.mode, contrast: config.contrast ?? "standard" });
+    applyThemeClass(config.mode, config.contrast ?? "standard");
+  }, [config.mode, config.contrast]);
+
   // Escuchar cambios de sistema (para modo auto)
   useEffect(() => {
     if (config.mode !== "system") return;
 
     const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
     const handler = () => {
+      applyThemeClass("system", config.contrast ?? "standard");
+      // Force rerender so computed isDark/colors reflect system change.
       setConfig((prev) => ({ ...prev, updatedAt: Timestamp.now() }));
     };
 
     mediaQuery.addEventListener("change", handler);
     return () => mediaQuery.removeEventListener("change", handler);
-  }, [config.mode]);
+  }, [config.mode, config.contrast]);
 
   const colors = useMemo(() => ThemeRules.getColors(config), [config]);
   const isDark = useMemo(
@@ -98,7 +143,12 @@ export function ThemeProvider({
 
   const setMode = async (mode: ThemeMode) => {
     const updated = await themeRepository.updateThemeConfig({ mode });
-    setConfig(updated);
+    setConfig((prev) => ({ ...prev, ...updated, mode }));
+  };
+
+  const setContrast = async (contrast: ThemeContrast) => {
+    const updated = await themeRepository.updateThemeConfig({ contrast });
+    setConfig((prev) => ({ ...prev, ...updated, contrast }));
   };
 
   const setPreset = async (preset: ThemePreset) => {
@@ -106,7 +156,7 @@ export function ThemeProvider({
       preset,
       customColors: preset === "custom" ? config.customColors : null,
     });
-    setConfig(updated);
+    setConfig((prev) => ({ ...prev, ...updated, preset, customColors: preset === "custom" ? (prev.customColors ?? null) : null }));
   };
 
   const setCustomColor = async (key: keyof ThemeColors, value: string) => {
@@ -121,39 +171,50 @@ export function ThemeProvider({
         [key]: value,
       },
     });
-    setConfig(updated);
+    setConfig((prev) => ({
+      ...prev,
+      ...updated,
+      preset: "custom",
+      customColors: { ...(prev.customColors ?? {}), [key]: value },
+    }));
   };
 
   const setFontSize = async (fontSize: ThemeConfig["fontSize"]) => {
     const updated = await themeRepository.updateThemeConfig({ fontSize });
-    setConfig(updated);
+    setConfig((prev) => ({ ...prev, ...updated, fontSize }));
   };
 
   const setBorderRadius = async (borderRadius: ThemeConfig["borderRadius"]) => {
     const updated = await themeRepository.updateThemeConfig({ borderRadius });
-    setConfig(updated);
+    setConfig((prev) => ({ ...prev, ...updated, borderRadius }));
   };
 
   const toggleAnimations = async () => {
     const updated = await themeRepository.updateThemeConfig({
       animations: !config.animations,
     });
-    setConfig(updated);
+    setConfig((prev) => ({ ...prev, ...updated, animations: !prev.animations }));
   };
 
   const resetTheme = async () => {
     const updated = await themeRepository.saveThemeConfig(DEFAULT_THEME_CONFIG);
-    setConfig(updated);
+    setConfig({ ...DEFAULT_THEME_CONFIG, ...updated });
   };
 
-  // Aplicar CSS variables
+  // Apply CSS variables for presets/custom overrides + non-color tokens.
   useEffect(() => {
     const root = document.documentElement;
 
-    // Aplicar colores
-    Object.entries(colors).forEach(([key, value]) => {
-      root.style.setProperty(`--color-${key}`, value);
-    });
+    // MD3 files + tokens-bridge are the source of truth for default colors.
+    // Only inject legacy --color-* vars when using a preset/custom override.
+    clearCustomColorVars(root);
+    const hasCustomOverrides = config.preset === "custom" && !!config.customColors;
+    const usePresetOverrides = config.preset !== "default" && config.preset !== "custom";
+    if (hasCustomOverrides || usePresetOverrides) {
+      Object.entries(colors).forEach(([key, value]) => {
+        root.style.setProperty(`--color-${key}`, value);
+      });
+    }
 
     // Aplicar font size
     const scale = ThemeRules.getFontSizeScale(config.fontSize);
@@ -168,24 +229,16 @@ export function ThemeProvider({
       "--transition-speed",
       config.animations ? "200ms" : "0ms"
     );
+  }, [colors, config]);
 
-    // Clase para dark mode
-    if (isDark) {
-      root.classList.add("dark");
-    } else {
-      root.classList.remove("dark");
-    }
-  }, [colors, config, isDark]);
-
-  if (loading) {
-    return <div>Cargando tema...</div>;
-  }
+  // Do not block rendering while loading theme; bootstrap + bridge already applied defaults.
 
   const value: ThemeContextValue = {
     config,
     colors,
     isDark,
     setMode,
+    setContrast,
     setPreset,
     setCustomColor,
     setFontSize,

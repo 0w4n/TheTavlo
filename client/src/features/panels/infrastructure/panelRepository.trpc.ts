@@ -56,7 +56,7 @@ function encodePanel(data: CreatePanelDTO | UpdatePanelDTO) {
   };
 }
 
-function toAppError(error: unknown): AppErr {
+export function toAppError(error: unknown): AppErr {
   if (error instanceof TRPCRequestError) {
     if (error.httpStatus === 0) return networkErr(error.message);
     switch (error.trpcCode) {

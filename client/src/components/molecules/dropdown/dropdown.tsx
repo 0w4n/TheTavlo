@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import type { DropdownProps } from "./dropdown.types";
 import { type DropdownItemProps, DropdownItem, DropdownDivider } from "./components";
+import { useViewportPlacement } from "./useViewportPlacement";
 
 import "./dropdown.css";
 
@@ -26,6 +27,15 @@ export function Dropdown({
   const [isClosing, setIsClosing] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  // `position` es la preferencia; la efectiva se voltea si el menú se saldría
+  // del viewport (y se limita su alto si no cabe en ningún lado).
+  const { placement, maxHeight } = useViewportPlacement(
+    isOpen,
+    position,
+    menuRef,
+    triggerRef,
+  );
 
   function handleToggle(e: Event | React.SyntheticEvent) {
     if (disabled) return;
@@ -134,9 +144,11 @@ export function Dropdown({
             onClick={handleClose}
           />
           <div
-            className={`dropdown__menu dropdown__menu--${position}${isClosing ? " dropdown__menu--closing" : ""}`}
+            ref={menuRef}
+            className={`dropdown__menu dropdown__menu--${placement}${isClosing ? " dropdown__menu--closing" : ""}`}
             role="menu"
             aria-orientation="vertical"
+            style={maxHeight === undefined ? undefined : { maxHeight }}
             onAnimationEnd={(e) => {
               if (isClosing && e.animationName === "dropdown-menu-out") {
                 setIsOpen(false);

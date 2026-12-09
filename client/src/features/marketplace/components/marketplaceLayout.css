@@ -1,0 +1,97 @@
+.mkt-tabs {
+  padding: 0 var(--spacing-4);
+  border-bottom: 1px solid var(--color-border, rgba(160, 179, 168, 0.2));
+}
+
+.mkt-tabs__list {
+  display: flex;
+  gap: var(--spacing-1);
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.mkt-tabs__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: var(--spacing-3) var(--spacing-4);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-textSecondary);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  transition: color var(--duration-fast, 150ms), border-color var(--duration-fast, 150ms);
+}
+
+.mkt-tabs__link:hover {
+  color: var(--color-textPrimary);
+}
+
+/* El estado activo no depende solo del color: lleva subrayado y mayor peso. */
+.mkt-tabs__link[aria-current="page"] {
+  color: var(--color-textPrimary);
+  font-weight: var(--font-weight-semibold);
+  border-bottom-color: var(--color-accent-500, #6b7df6);
+}
+
+.mkt-tabs__link:focus-visible {
+  outline: 3px solid var(--color-focus, #6b7df6);
+  outline-offset: -3px;
+}
+
+.mkt-main {
+  width: 100%;
+}
+
+.mkt-overview {
+  display: grid;
+  gap: var(--spacing-4);
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mkt-overview__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  height: 100%;
+  padding: var(--spacing-6);
+  color: var(--color-textPrimary);
+  text-decoration: none;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border, rgba(160, 179, 168, 0.2));
+  border-radius: var(--radius-lg, 0.75rem);
+  transition: border-color var(--duration-fast, 150ms);
+}
+
+.mkt-overview__card:hover {
+  border-color: var(--color-accent-400, #849aff);
+}
+
+.mkt-overview__card:focus-visible {
+  outline: 3px solid var(--color-focus, #6b7df6);
+  outline-offset: 2px;
+}
+
+.mkt-overview__title {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  margin: 0;
+  font-size: var(--font-size-xl);
+}
+
+.mkt-overview__text {
+  margin: 0;
+  color: var(--color-textSecondary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mkt-tabs__link,
+  .mkt-overview__card {
+    transition: none;
+  }
+}

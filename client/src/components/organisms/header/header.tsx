@@ -9,11 +9,8 @@ export const Header: React.FC<HeaderProps> = ({
   leftContent,
   actions = [],
   rightContent,
-  dateTimeItem,
   ...props
 }) => {
-  const hasDateTime = Boolean(dateTimeItem);
-
   return (
     <header className="header" {...props}>
       {/* Left: p. ej. el breadcrumb del panel */}
@@ -23,27 +20,12 @@ export const Header: React.FC<HeaderProps> = ({
       <div className="header__right">
         {rightContent}
 
-        {hasDateTime ? (
-          <div className="header__actions-group">
-            {actions.length > 0 && (
-              <div className="header__actions">
-                {actions.map((action, index) => (
-                  <HeaderActionRenderer key={index} action={action} />
-                ))}
-              </div>
-            )}
-            <div className="header__datetime">{dateTimeItem}</div>
+        {actions.length > 0 && (
+          <div className="header__actions">
+            {actions.map((action, index) => (
+              <HeaderActionRenderer key={index} action={action} />
+            ))}
           </div>
-        ) : (
-          <>
-            {actions.length > 0 && (
-              <div className="header__actions">
-                {actions.map((action, index) => (
-                  <HeaderActionRenderer key={index} action={action} />
-                ))}
-              </div>
-            )}
-          </>
         )}
       </div>
     </header>

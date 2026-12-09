@@ -1,5 +1,6 @@
-import type { ThemeColors, ThemeConfig, ThemeMode } from "./theme.entity";
+import type { ThemeColors, ThemeConfig, ThemeContrast, ThemeMode } from "./theme.entity";
 import { THEME_PRESETS } from "./theme.preset";
+import { resolveThemeClassName, type ThemeClassName } from "../themeBootstrap";
 
 export class ThemeRules {
   static getEffectiveMode(mode: ThemeMode): "light" | "dark" {
@@ -11,9 +12,17 @@ export class ThemeRules {
     return mode;
   }
 
+  static getThemeClassName(
+    mode: ThemeMode,
+    contrast: ThemeContrast = "standard",
+  ): ThemeClassName {
+    return resolveThemeClassName({ mode, contrast });
+  }
+
   static getColors(config: ThemeConfig): ThemeColors {
     const effectiveMode = this.getEffectiveMode(config.mode);
-    const presetColors = THEME_PRESETS[config.preset][effectiveMode];
+    const preset = config.preset ?? "default";
+    const presetColors = (THEME_PRESETS[preset] ?? THEME_PRESETS.default)[effectiveMode];
 
     // Si es custom y tiene customColors, mergear
     if (config.preset === "custom" && config.customColors) {

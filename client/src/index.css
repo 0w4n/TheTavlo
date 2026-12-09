@@ -3,21 +3,20 @@
   font-optical-sizing: auto;
   font-weight: 500;
   font-style: normal;
+}
 
-  color-scheme: light dark;
+/* Theme class (light/dark + contrast) is set on <html> by theme bootstrap/provider. */
+:root,
+.light,
+.light-medium-contrast,
+.light-high-contrast {
+  color-scheme: light;
+}
 
-  --color-textPrimary: hsl(0, 0%, 88%);
-  --color-textSecondary: hsl(0, 0%, 77%);
-  --color-iconColor: hsl(0, 0%, 66%);
-  --color-surface: hsl(0, 0%, 8%);
-  --color-background: hsl(0, 0%, 14%);
-  --color-backgroundSecondary: hsl(0, 0%, 28%);
-  --color-surface-hover: hsl(0, 0%, 16%);
-  --color-border: hsl(0, 0%, 34%);
-  --color-ac: hsl(160, 76%, 46%); 
-  --color-ac4: hsl(158, 64.5%, 18%);
-  --color-focus: var(--color-ac);
-  --color-focus-ring: hsl(160 84% 40% / 0.25);
+.dark,
+.dark-medium-contrast,
+.dark-high-contrast {
+  color-scheme: dark;
 }
 
 :root::selection {
@@ -45,17 +44,17 @@
 }
 
 #root::-webkit-scrollbar-track {
-  background: var(--color-bg-tertiary);
+  background: var(--md-sys-color-surface-container-high);
   border-radius: 1000px;
 }
 
 #root::-webkit-scrollbar-thumb {
-  background: var(--color-neutral-600);
+  background: var(--md-sys-color-outline);
   border-radius: 1000px;
 }
 
 #root::-webkit-scrollbar-thumb:hover {
-  background: var(--color-neutral-500);
+  background: var(--md-sys-color-on-surface-variant);
 }
 
 body {

@@ -8,7 +8,7 @@ function getClient(): Resend | null {
 }
 
 const FROM =
-  process.env.INVITATION_EMAIL_FROM ?? "TheTavlo <invitaciones@thetavlo.app>";
+  process.env.INVITATION_EMAIL_FROM ?? "TheTavlo <invitaciones@thetavlo.com>";
 
 export async function sendInvitationEmail(params: {
   to: string;
