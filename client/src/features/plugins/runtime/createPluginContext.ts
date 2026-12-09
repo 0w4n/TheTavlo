@@ -1,6 +1,5 @@
 import type {
   Disposable,
-  JsonObject,
   PanelNavigationApi,
   PanelRef,
   PluginManifest,
@@ -10,7 +9,7 @@ import type {
   TavloPluginContext,
   TavloPluginRoute,
   TavloWidgetRegistry,
-} from "../../../types/tavlo";
+} from "./../domain/plugin.modal";
 
 type Cleanup = () => void;
 
