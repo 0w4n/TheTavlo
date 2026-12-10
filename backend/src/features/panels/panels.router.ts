@@ -1,6 +1,14 @@
 import { TRPCError } from "@trpc/server";
-import { router, protectedProcedure } from "../../trpc/trpc.ts";
-import { asObject, asString } from "../../trpc/validate.ts";
+import type { Firestore, QueryDocumentSnapshot } from "firebase-admin/firestore";
+import { router, protectedProcedure } from "../../trpc/trpc.js";
+import { asObject, asString } from "../../trpc/validate.js";
+import {
+  convertPanelToTemplate,
+  createPanelFromTemplate,
+  listTemplates,
+  parseConvertPanelToTemplateInput,
+  parseCreatePanelFromTemplateInput,
+} from "./panelTemplates.service.js";
 
 interface PanelInput {
   id?: string;
@@ -66,14 +74,14 @@ function serializeValue(value: unknown): unknown {
 
 function parseReference(
   value: string | null | undefined,
-  ctx: { user: { uid: string; isAnonymous: boolean }; db: FirebaseFirestore.Firestore },
+  ctx: { user: { uid: string; isAnonymous: boolean }; db: Firestore },
 ) {
   if (!value) return null;
   const accountType = ctx.user.isAnonymous ? "guests" : "users";
   return ctx.db.doc(value.includes("/") ? value : `${accountType}/${ctx.user.uid}/panels/${value}`);
 }
 
-function panelsCollection(ctx: { user: { uid: string; isAnonymous: boolean }; db: FirebaseFirestore.Firestore }) {
+function panelsCollection(ctx: { user: { uid: string; isAnonymous: boolean }; db: Firestore }) {
   const accountType = ctx.user.isAnonymous ? "guests" : "users";
   return ctx.db.collection(`${accountType}/${ctx.user.uid}/panels`);
 }
@@ -94,7 +102,7 @@ const ownerPanelInput = (raw: unknown) => {
 export const panelsRouter = router({
   all: protectedProcedure.query(async ({ ctx }) => {
     const snapshot = await panelsCollection(ctx).get();
-    return snapshot.docs.map((document) => serializeValue({ id: document.id, ...document.data() }));
+    return snapshot.docs.map((document: QueryDocumentSnapshot) => serializeValue({ id: document.id, ...document.data() }));
   }),
 
   byId: protectedProcedure.input((raw) => ({ id: asString(asObject(raw).id, "id") })).query(async ({ ctx, input }) => {
@@ -158,4 +166,25 @@ export const panelsRouter = router({
     await panelsCollection(ctx).doc(input.id).delete();
     return { id: input.id };
   }),
+
+  // ─── Plantillas ──────────────────────────────────────────────────────────
+
+  listTemplates: protectedProcedure.query(async ({ ctx }) => {
+    const templates = await listTemplates(ctx.db, ctx.user);
+    return templates.map((template) => serializeValue(template));
+  }),
+
+  createPanelFromTemplate: protectedProcedure
+    .input(parseCreatePanelFromTemplateInput)
+    .mutation(async ({ ctx, input }) => {
+      const result = await createPanelFromTemplate(ctx.db, ctx.user, input);
+      return serializeValue(result);
+    }),
+
+  convertPanelToTemplate: protectedProcedure
+    .input(parseConvertPanelToTemplateInput)
+    .mutation(async ({ ctx, input }) => {
+      const template = await convertPanelToTemplate(ctx.db, ctx.user, input);
+      return serializeValue(template);
+    }),
 });

@@ -1,43 +1,51 @@
-import MigrationDialog from "#components/MigrationDialog";
-import AuthService from "#core/auth/app/auth.service";
-import { FirebaseAuthRepository } from "#core/auth/infraestructure/authRepository.firebase";
-import { TrpcMigrationRepository } from "#core/auth/infraestructure/migrationRepository.trpc";
-import { AuthProvider } from "#core/auth/presentation/context/authContext";
-import useAuth from "#core/auth/presentation/hooks/useAuth";
-import LoadingPage from "#components/pages/LoadingPage";
-import { useEffect, useMemo } from "react";
-import { firebaseService } from "#core/appCore/infraestructure/firebase/firebaseConfig";
-import { PanelsProvider } from "#features/panels/presentation/context/panelsContext";
-import { WidgetsProvider } from "#features/widgets/presentation/context/widgetsContext";
-import { FirebasePanelsRepository } from "#features/panels/infraestructure/panelRepository.firebase";
+import MigrationDialog from '#components/MigrationDialog';
+import AuthService from '#core/auth/app/auth.service';
+import { FirebaseAuthRepository } from '#core/auth/infrastructure/authRepository.firebase';
+import { TrpcMigrationRepository } from '#core/auth/infrastructure/migrationRepository.trpc';
+import { AuthProvider } from '#core/auth/presentation/context/authContext';
+import useAuth from '#core/auth/presentation/hooks/useAuth';
+import LoadingPage from '#components/pages/LoadingPage';
+import { useEffect, useMemo } from 'react';
+import type { ReactNode } from 'react';
+import { ThemeProvider } from '#shared/themes/presentation/context/themeContext';
+import { FirebaseThemeRepository } from '#shared/themes/infrastructure/themeRepository.firebase';
+import { firebaseService } from '#core/appCore/infrastructure/firebase/firebaseConfig';
+import { PanelsProvider } from '#features/panels/presentation/context/panelsContext';
+import { WidgetsProvider } from '#features/widgets/presentation/context/widgetsContext';
+import { FirebasePanelsRepository } from '#features/panels/infrastructure/panelRepository.firebase';
 import {
   clearPanelsCache,
   getPanelsCacheKey,
-} from "#features/panels/infraestructure/panelsCache";
-import { FirebaseWidgetRepository } from "#features/widgets/infraestructure/widgetRepository.firebase";
-import { PanelsService } from "#features/panels/app/panels.service";
-import { WidgetService } from "#features/widgets/app/widget.service";
-import { RouterProvider, Navigate, Outlet } from "react-router-dom";
-import { appRouter } from "#core/routing/appRouter";
-import LandingPage from "#components/pages/LandingPage";
-import useGlobalContext from "#core/globalContext/hooks/useGlobalContext";
-import { GlobalContextProvider } from "#core/globalContext/context/globalContext";
-import { InvitationService } from "#features/invitations/app/invitation.service";
-import { FirebaseInvitationRepository } from "#features/invitations/infraestructure/invitationRepository.firebase";
-import { InvitationProvider } from "#features/invitations/presentation/context/invitationContext";
-import { FirebaseTaskRepository } from "#features/task/infraestructure/taskRepository.firebase";
-import { TasksService } from "#features/task/app/task.service";
-import { TasksProvider } from "#features/task/presentation/context/TasksContext";
-import { EventsProvider } from "#features/events/presentation/context/eventContext";
-import { FirebaseEventRepository } from "#features/events/infraestructure/eventRepository.firebase";
-import { EventsService } from "#features/events/app/events.service";
-import { FirebaseDirtyNoteRepository } from "#features/dirtyNote/infraestructure/dirtyNoteRepository.firebase";
-import { DirtyNoteService } from "#features/dirtyNote/app/DirtyNote.service";
-import { DirtyNoteProvider } from "#features/dirtyNote/presentation/context/DirtyNoteContext";
-import type { User } from "#core/auth/domain/user.entity";
-import { AnnouncerProvider } from "#core/a11y/AnnouncerProvider";
-import { SpeedInsights } from "@vercel/speed-insights/react";
-import { Analytics } from "@vercel/analytics/react";
+} from '#features/panels/infrastructure/panelsCache';
+import { FirebaseWidgetRepository } from '#features/widgets/infrastructure/widgetRepository.firebase';
+import { FirebaseScheduleRepository } from '#features/schedule/infrastructure/scheduleRepository.firebase';
+import { ScheduleService } from '#features/schedule/app/schedule.service';
+import { ScheduleProvider } from '#features/schedule/presentation/context/scheduleContext';
+import { PanelsService } from '#features/panels/app/panels.service';
+import { WidgetService } from '#features/widgets/app/widget.service';
+import { RouterProvider, Navigate, Outlet } from 'react-router-dom';
+import { appRouter } from '#core/routing/appRouter';
+import LandingPage from '#components/pages/LandingPage';
+import useGlobalContext from '#core/globalContext/hooks/useGlobalContext';
+import { GlobalContextProvider } from '#core/globalContext/context/globalContext';
+import { InvitationService } from '#features/invitations/app/invitation.service';
+import { FirebaseInvitationRepository } from '#features/invitations/infrastructure/invitationRepository.firebase';
+import { InvitationProvider } from '#features/invitations/presentation/context/invitationContext';
+import { FirebaseTaskRepository } from '#features/task/infrastructure/taskRepository.firebase';
+import { TasksService } from '#features/task/app/task.service';
+import { TasksProvider } from '#features/task/presentation/context/TasksContext';
+import { EventsProvider } from '#features/events/presentation/context/eventContext';
+import { FirebaseEventRepository } from '#features/events/infrastructure/eventRepository.firebase';
+import { EventsService } from '#features/events/app/events.service';
+import { FirebaseDirtyNoteRepository } from '#features/dirtyNote/infrastructure/dirtyNoteRepository.firebase';
+import { DirtyNoteService } from '#features/dirtyNote/app/DirtyNote.service';
+import { DirtyNoteProvider } from '#features/dirtyNote/presentation/context/DirtyNoteContext';
+import type { User } from '#core/auth/domain/user.entity';
+import { AnnouncerProvider } from '#core/a11y/AnnouncerProvider';
+import { PluginRuntimeProvider } from '#features/plugins';
+import { resolvePanelOwner } from '#core/globalContext/resolvePanelOwner';
+import { usePanelRole } from '#features/invitations/presentation/hooks/usePanelRole';
+
 // import ComposeProviders from "#core/providers/composeProviders";
 
 // thetavlo.com/ es la landing pública; toda la app vive bajo /app/*
@@ -45,15 +53,15 @@ import { Analytics } from "@vercel/analytics/react";
 // usaba ANTES de este cambio — alguien con uno de esos links guardado
 // (o un correo de invitación viejo) debe seguir llegando a destino, no a
 // la landing por error.
-const LEGACY_APP_PREFIXES = ["/login", "/home", "/invitation", "/shared"];
+const LEGACY_APP_PREFIXES = ['/login', '/home', '/invitation', '/shared'];
 
 function isAppRoute(pathname: string): boolean {
-  return pathname === "/app" || pathname.startsWith("/app/");
+  return pathname === '/app' || pathname.startsWith('/app/');
 }
 
 function isLegacyAppPath(pathname: string): boolean {
   return LEGACY_APP_PREFIXES.some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
   );
 }
 
@@ -81,16 +89,14 @@ export default function App() {
   return (
     <>
       <AuthenticatedApp />
-      <SpeedInsights />
-      <Analytics />
     </>
   );
 }
 
-function AuthenticatedApp() {
+export function AuthenticatedApp() {
   const authRepository = useMemo(() => {
     return new FirebaseAuthRepository(firebaseService.auth);
-  }, [firebaseService.auth]);
+  }, []);
   const migrationRepository = useMemo(() => new TrpcMigrationRepository(), []);
   const authService = useMemo(() => {
     return new AuthService(authRepository, migrationRepository);
@@ -99,48 +105,57 @@ function AuthenticatedApp() {
   return (
     <AnnouncerProvider>
       <AuthProvider authService={authService}>
-        <RouterProvider router={appRouter} />
+        <AuthenticatedThemeBoundary>
+          <RouterProvider router={appRouter} />
+        </AuthenticatedThemeBoundary>
       </AuthProvider>
     </AnnouncerProvider>
   );
 }
 
+function AuthenticatedThemeBoundary({ children }: { children: ReactNode }) {
+  const { state } = useAuth();
+
+  const themeRepository = useMemo(() => {
+    return new FirebaseThemeRepository(firebaseService.firestore, () => {
+      return state.status === 'authenticated' ? state.user : undefined;
+    });
+  }, [state]);
+
+  // Keep app usable before auth resolves; ThemeProvider will load persisted config once user exists.
+  if (state.status !== 'authenticated') return <>{children}</>;
+
+  return <ThemeProvider themeRepository={themeRepository}>{children}</ThemeProvider>;
+}
+
 export function ProtectedLayout() {
   const { state } = useAuth();
-  console.log(state, "Auth state in ProtectedLayout");
 
   switch (state.status) {
-    case "initializing":
+    case 'initializing':
       return <LoadingPage />;
 
-    case "unauthenticated":
+    case 'unauthenticated':
       return <Navigate to="/login" replace />;
 
-    case "migration-pending":
+    case 'migration-pending':
       return <MigrationDialog />;
 
-    case "error":
+    case 'error':
       return <div>{state.error}</div>;
 
-    case "authenticated":
+    case 'authenticated':
       return <AuthenticatedLayout user={state.user} />;
   }
 }
 
 function AuthenticatedLayout({ user }: { user: User }) {
-  console.log("User:", user);
-  // Deps intencionalmente angostas: cacheKey solo debe cambiar si cambian
-  // accountType/id, no en cada nueva referencia de `user`.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const cacheKey = useMemo(
-    () => getPanelsCacheKey(user),
-    [user.accountType, user.id],
-  );
+  const cacheKey = getPanelsCacheKey(user);
 
   const panelsService = useMemo(() => {
     const repository = new FirebasePanelsRepository(
       firebaseService.firestore,
-      () => user,
+      () => user
     );
     // TODO [Resolver conflicto en el PanelService]
     // Caché progresiva en memoria: navegar por paneles ya visitados en esta
@@ -172,7 +187,7 @@ function ProviderApp() {
   const widgetService = useMemo(() => {
     const widgetRepository = new FirebaseWidgetRepository(
       firebaseService.firestore,
-      () => globalContext,
+      () => globalContext
     );
     return new WidgetService(widgetRepository);
   }, [globalContext]);
@@ -180,7 +195,7 @@ function ProviderApp() {
   const invitationService = useMemo(() => {
     const invitationRepository = new FirebaseInvitationRepository(
       firebaseService.firestore,
-      () => globalContext,
+      () => globalContext
     );
     return new InvitationService(invitationRepository);
   }, [globalContext]);
@@ -188,7 +203,7 @@ function ProviderApp() {
   const eventService = useMemo(() => {
     const eventRepository = new FirebaseEventRepository(
       firebaseService.firestore,
-      () => globalContext,
+      () => globalContext
     );
     return new EventsService(eventRepository);
   }, [globalContext]);
@@ -196,7 +211,7 @@ function ProviderApp() {
   const taskService = useMemo(() => {
     const taskRepository = new FirebaseTaskRepository(
       firebaseService.firestore,
-      () => globalContext,
+      () => globalContext
     );
     return new TasksService(taskRepository);
   }, [globalContext]);
@@ -204,13 +219,21 @@ function ProviderApp() {
   const dirtyNoteService = useMemo(() => {
     const dirtyNoteRepository = new FirebaseDirtyNoteRepository(
       firebaseService.firestore,
-      () => globalContext,
+      () => globalContext
     );
     return new DirtyNoteService(dirtyNoteRepository);
   }, [globalContext]);
 
+    const scheduleService = useMemo(() => {
+    const scheduleRepository = new FirebaseScheduleRepository(
+      firebaseService.firestore,
+      () => globalContext
+    );
+    return new ScheduleService(scheduleRepository);
+  }, [globalContext]);
+
   if (
-    globalContext.state.status === "loading" ||
+    globalContext.state.status === 'loading' ||
     !globalContext.state.state.panel.panelId
   ) {
     return <LoadingPage />;
@@ -219,18 +242,47 @@ function ProviderApp() {
   return (
     <>
       {/*<ExamsProvider> */}
-      <WidgetsProvider widgetService={widgetService}>
-        <EventsProvider eventsService={eventService}>
-          <InvitationProvider invitationService={invitationService}>
-            <TasksProvider tasksService={taskService}>
-              <DirtyNoteProvider dirtyNoteService={dirtyNoteService}>
-                <Outlet />
-              </DirtyNoteProvider>
-            </TasksProvider>
-          </InvitationProvider>
-        </EventsProvider>
-      </WidgetsProvider>
+      <ScheduleProvider scheduleService={scheduleService}>
+        <WidgetsProvider widgetService={widgetService}>
+          <EventsProvider eventsService={eventService}>
+            <InvitationProvider invitationService={invitationService}>
+              <TasksProvider tasksService={taskService}>
+                <DirtyNoteProvider dirtyNoteService={dirtyNoteService}>
+                  <PanelPluginRuntime>
+                    <Outlet />
+                  </PanelPluginRuntime>
+                </DirtyNoteProvider>
+              </TasksProvider>
+            </InvitationProvider>
+          </EventsProvider>
+        </WidgetsProvider>
+      </ScheduleProvider>
       {/* </ExamsProvider> */}
     </>
+  );
+}
+
+/**
+ * Resuelve los plugins instalados del panel activo y registra sus widgets en
+ * el widgetRegistry (así aparecen en "Añade un widget" y se pueden renderizar).
+ * Un VIEWER del panel compartido los ve en modo solo lectura.
+ */
+function PanelPluginRuntime({ children }: { children: React.ReactNode }) {
+  const globalContext = useGlobalContext();
+  const role = usePanelRole();
+
+  if (globalContext.state.status !== 'ready') return <>{children}</>;
+
+  const { accountType, ownerId } = resolvePanelOwner(globalContext);
+  const scope = {
+    ownerId,
+    ownerAccountType: accountType,
+    panelId: globalContext.state.state.panel.panelId,
+  };
+
+  return (
+    <PluginRuntimeProvider scope={scope} readOnly={role === 'viewer'}>
+      {children}
+    </PluginRuntimeProvider>
   );
 }

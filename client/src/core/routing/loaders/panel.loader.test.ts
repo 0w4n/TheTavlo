@@ -4,7 +4,7 @@ import { PanelsService } from "#features/panels/app/panels.service";
 import {
   createFakePanelRepository,
   refTo,
-} from "#features/panels/infraestructure/__fixtures__/fakePanelRepository";
+} from "#features/panels/infrastructure/__fixtures__/fakePanelRepository";
 import type { Panel } from "#features/panels/domain/panel.entity";
 import type { User } from "#core/auth/domain/user.entity";
 import type { LoaderFunctionArgs } from "react-router-dom";
@@ -53,8 +53,8 @@ describe("panelLoader", () => {
 
   beforeEach(() => {
     panels = [
-      makePanel("root", null),
-      makePanel("child", "root"),
+      makePanel("home", null),
+      makePanel("child", "home"),
       makePanel("grandchild", "child"),
     ];
   });
@@ -73,7 +73,7 @@ describe("panelLoader", () => {
 
     let thrown: unknown;
     try {
-      await loader(makeArgs("root"));
+      thrown = await loader(makeArgs("absdasd223"));
     } catch (e) {
       thrown = e;
     }
@@ -108,12 +108,12 @@ describe("panelLoader", () => {
   });
 
   it("redirige a /home?invalidPanel=1 si la cadena existe pero no está anidada así", async () => {
-    // "root/root" -- "root" no puede ser hijo de sí mismo.
+    // "home/home" -- "home" no puede ser hijo de sí mismo.
     const { loader } = buildLoader();
 
     let thrown: unknown;
     try {
-      await loader(makeArgs("root/root"));
+      await loader(makeArgs("home/home"));
     } catch (e) {
       thrown = e;
     }
@@ -124,18 +124,18 @@ describe("panelLoader", () => {
   it("resuelve una cadena válida y devuelve kind: 'dashboard'", async () => {
     const { loader } = buildLoader();
 
-    const data = (await loader(makeArgs("root/child"))) as PanelLoaderData;
+    const data = (await loader(makeArgs("home/child"))) as PanelLoaderData;
 
     expect(data.kind).toBe("dashboard");
     expect(data.panel.id).toBe("child");
-    expect(data.panels.map((p) => p.id)).toEqual(["root", "child"]);
+    expect(data.panels.map((p) => p.id)).toEqual(["home", "child"]);
   });
 
   it("resuelve 'task/:tid' del último panel de la cadena como kind: 'task-detail'", async () => {
     const { loader } = buildLoader();
 
     const data = (await loader(
-      makeArgs("root/child/task/abc123"),
+      makeArgs("home/child/task/abc123"),
     )) as PanelLoaderData;
 
     expect(data.kind).toBe("task-detail");
@@ -147,7 +147,7 @@ describe("panelLoader", () => {
     const { loader } = buildLoader();
 
     const data = (await loader(
-      makeArgs("root/child/calendar/evt-1"),
+      makeArgs("home/child/calendar/evt-1"),
     )) as PanelLoaderData;
 
     expect(data.kind).toBe("event-detail");
@@ -158,10 +158,10 @@ describe("panelLoader", () => {
   it("una cadena de 3 niveles resuelve con la caché real en 1 sola lectura por lote, y 0 en la segunda visita", async () => {
     const fixture = createFakePanelRepository(panels);
     const { CachedPanelsRepository } = await import(
-      "#features/panels/infraestructure/panelRepository.cached"
+      "#features/panels/infrastructure/panelRepository.cached"
     );
     const { getPanelsCacheKey, __resetAllPanelsCacheForTests } = await import(
-      "#features/panels/infraestructure/panelsCache"
+      "#features/panels/infrastructure/panelsCache"
     );
     __resetAllPanelsCacheForTests();
 
@@ -172,10 +172,10 @@ describe("panelLoader", () => {
         new PanelsService(new CachedPanelsRepository(fixture.repository, cacheKey)),
     });
 
-    await loader(makeArgs("root/child/grandchild"));
+    await loader(makeArgs("home/child/grandchild"));
     expect(fixture.calls.findManyByIds).toBe(1);
 
-    await loader(makeArgs("root/child/grandchild"));
+    await loader(makeArgs("home/child/grandchild"));
     expect(fixture.calls.findManyByIds).toBe(1); // segunda visita: 0 lecturas nuevas
   });
 });

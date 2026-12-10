@@ -1,39 +1,29 @@
 import "dotenv/config";
 import express from "express";
-import serverless from "serverless-http";
 import cors from "cors";
 import helmet from "helmet";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
-import apiRouter from "./router/api.ts";
-import { appRouter } from "./trpc/root.router.ts";
-import { createContext } from "./trpc/context.ts";
+import apiRouter from "./router/api.js";
+import { appRouter } from "./trpc/root.router.js";
+import { createContext } from "./trpc/context.js";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const app = express();
-const PORT = process.env.EXPRESS_PORT || 3000;
-const allowedOrigins = (
-  process.env.CLIENT_ORIGIN ??
-  "http://localhost:5173,https://thetavlo.com,https://www.thetavlo.com"
-)
-  .split(",")
-  .map((origin) => origin.trim())
-  .filter(Boolean);
+const PORT = process.env.PORT || 8080;
+const HOST_NAME = process.env.HOST_NAME || "localhost";
+const allowedOrigins = new Set((process.env.CLIENT_ORIGIN ?? "http://localhost:5173,https://thetavlo.com,https://www.thetavlo.com,https://dev.thetavlo.com")
+  .split(",").map((o) => o.trim()).filter(Boolean)); 
+const __dirname = fileURLToPath(import.meta.url);
 
 app.use(helmet());
-app.use(
-  cors({
-    origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin)) {
-        callback(null, true);
-        return;
-      }
-
-      callback(new Error(`Origin not allowed by CORS: ${origin}`));
-    },
-    credentials: true,
-    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"],
-  }),
-);
+app.use(cors({
+  origin: (origin, cb) => cb(null, !origin || allowedOrigins.has(origin)), // rechazo limpio, sin lanzar Error (evita 500 en el preflight)
+  credentials: true,
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"],
+  maxAge: 86400,                                                          // cachea el preflight 24 h
+}));
 app.use(express.json());
 
 // API REST "clásica" — reservada a superficie pública/legacy (ver sección C
@@ -46,17 +36,32 @@ app.use(
   createExpressMiddleware({
     router: appRouter,
     createContext,
-    onError: ({error, path, type}) => { console.log(`ERRO: ${error} on ${path}, with type ${type}`)}
+    onError: ({error, path, type}) => { console.error(`ERROR: ${error} on ${path}, with type ${type}`)}
   }),
 );
 
-app.get("/", (req, res) => {
-  res.send("Hello world!");
+app.use((req, res) => {
+  res.sendFile(path.join(__dirname, 'index.html'));
 });
+
+app.get("/robots.txt", (req, res) => {
+  res.sendFile(path.join(__dirname, 'robots.txt'));
+})
+
+app.get("/sitemap.xml", (req, res) => {
+  res.sendFile(path.join(__dirname, 'sitemap.xml'));
+})
+
+app.get("/privacidad", (req, res) => {
+  res.sendFile(path.join(__dirname,'legal/privacidad.html'));
+})
+
+app.get("/terminos", (req, res) => {
+  res.sendFile(path.join(__dirname,'legal/terminos.html'));
+})
 
 // export default serverless(app);
 
-app.listen(PORT, (error) => {
-  console.log(`Server is running on port ${PORT}`);
-  console.error(error);
+app.listen(Number(PORT), HOST_NAME, () => {
+  console.log(`Server is running on ${HOST_NAME}:${PORT}`);
 });

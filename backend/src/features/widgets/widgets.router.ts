@@ -1,6 +1,7 @@
 import { TRPCError } from "@trpc/server";
-import { router, protectedProcedure } from "../../trpc/trpc.ts";
-import { asObject, asString } from "../../trpc/validate.ts";
+import type { QueryDocumentSnapshot } from "firebase-admin/firestore";
+import { router, protectedProcedure } from "../../trpc/trpc.js";
+import { asObject, asString } from "../../trpc/validate.js";
 
 const ACCOUNT_TYPES = ["users", "guests"] as const;
 type AccountType = (typeof ACCOUNT_TYPES)[number];
@@ -40,7 +41,7 @@ function serialize(value: unknown): unknown {
   return value;
 }
 
-async function assertReadable(ctx: any, scope: WidgetScope, write = false): Promise<void> {
+export async function assertReadable(ctx: any, scope: WidgetScope, write = false): Promise<void> {
   if (ctx.user.uid === scope.ownerId) return;
   const index = await ctx.db.doc(`sharedPanelIndex/${ctx.user.uid}/panels/${scope.panelId}`).get();
   const role = index.exists ? index.data()?.role : undefined;
@@ -53,7 +54,7 @@ async function assertReadable(ctx: any, scope: WidgetScope, write = false): Prom
   }
 }
 
-function widgetsCollection(ctx: any, scope: WidgetScope) {
+export function widgetsCollection(ctx: any, scope: WidgetScope) {
   return ctx.db.collection(`${scope.ownerAccountType}/${scope.ownerId}/panels/${scope.panelId}/widgets`);
 }
 
@@ -61,7 +62,7 @@ export const widgetsRouter = router({
   all: protectedProcedure.input(parseScope).query(async ({ ctx, input }) => {
     await assertReadable(ctx, input);
     const snapshot = await widgetsCollection(ctx, input).get();
-    return snapshot.docs.map((document: FirebaseFirestore.QueryDocumentSnapshot) => serialize({ id: document.id, ...document.data() }));
+    return snapshot.docs.map((document: QueryDocumentSnapshot) => serialize({ id: document.id, ...document.data() }));
   }),
 
   byId: protectedProcedure.input((raw) => {

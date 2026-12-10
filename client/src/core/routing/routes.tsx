@@ -1,9 +1,11 @@
 import { ProtectedLayout } from "../../App";
 import panelLoader from "./loaders/panel.loader";
 import sharedPanelLoader from "./loaders/sharedPanel.loader";
-import { Navigate } from "react-router-dom";
 import { lazy, Suspense } from "react";
 import LoadingPage from "#components/pages/LoadingPage";
+import { skipRevalidateOnRiseToggle } from "./risePath";
+import { marketplaceRoutes } from "#features/marketplace/routes/marketplaceRoutes";
+
 
 const HomePage = lazy(() => import("#components/pages/HomePage"));
 const LoginPage = lazy(() => import("#components/pages/LoginPage"));
@@ -15,6 +17,7 @@ const NotFoundPage = lazy(() => import("#components/pages/NotFoundPage"));
 const InvitationGate = lazy(
   () => import("#features/invitations/presentation/pages/InvitationGate"),
 );
+const LandingPage = lazy(() => import("#components/pages/LandingPage"));
 
 export const routes = [
   {
@@ -78,6 +81,7 @@ export const routes = [
             path: "*",
             id: "panel",
             loader: panelLoader,
+            shouldRevalidate: skipRevalidateOnRiseToggle,
             element: (
               <Suspense fallback={<LoadingPage />}>
                 <PanelRoute />
@@ -91,6 +95,9 @@ export const routes = [
           },
         ],
       },
+      // /marketplace, /marketplace/templates, /marketplace/plugins y el
+      // redirect de /plugins — ver features/marketplace/routes.
+      ...marketplaceRoutes,
       {
         // Panel compartido (invitación aceptada o enlace público) — vive en
         // el árbol de OTRO dueño, así que NO cuelga de "/home" (que solo
@@ -102,6 +109,7 @@ export const routes = [
         path: "/shared/:ownerAccountType/:ownerId/:panelId",
         id: "shared-panel",
         loader: sharedPanelLoader,
+        shouldRevalidate: skipRevalidateOnRiseToggle,
         element: (
           <Suspense fallback={<LoadingPage />}>
             <PanelRoute />
@@ -117,7 +125,7 @@ export const routes = [
   },
   {
     path: "/",
-    element: <Navigate to="/home" replace />,
+    element: <LandingPage/>,
   },
   {
     // Única pantalla pública además de /login — ver InvitationGate.tsx:

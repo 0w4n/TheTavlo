@@ -1,10 +1,9 @@
 import { redirect, type LoaderFunctionArgs } from "react-router-dom";
-import type { Auth } from "firebase/auth";
-import { firebaseService } from "#core/appCore/infraestructure/firebase/firebaseConfig";
+import { firebaseService } from "#core/appCore/infrastructure/firebase/firebaseConfig";
 import { PanelsService } from "#features/panels/app/panels.service";
-import { FirebasePanelsRepository } from "#features/panels/infraestructure/panelRepository.firebase";
-import { CachedPanelsRepository } from "#features/panels/infraestructure/panelRepository.cached";
-import { getPanelsCacheKey } from "#features/panels/infraestructure/panelsCache";
+import { FirebasePanelsRepository } from "#features/panels/infrastructure/panelRepository.firebase";
+import { CachedPanelsRepository } from "#features/panels/infrastructure/panelRepository.cached";
+import { getPanelsCacheKey } from "#features/panels/infrastructure/panelsCache";
 import { isErr } from "#core/appCore/domain/AppCore.type";
 import type { Panel } from "#features/panels/domain/panel.entity";
 import type { User } from "#core/auth/domain/user.entity";
@@ -19,15 +18,19 @@ export type PanelLoaderData =
   | { kind: "event-detail"; panels: Panel[]; panel: Panel; eventId: string };
 
 interface PanelLoaderDeps {
-  /** Resuelve el usuario autenticado actual (o null). Inyectable para tests. */
-  getCurrentUser: (auth: Auth) => Promise<User | null>;
+  /**
+   * Resuelve el usuario autenticado actual (o null). Inyectable para tests.
+   * La instancia de `Auth` la resuelve la implementación por defecto de forma
+   * perezosa, así un test que inyecta esta función nunca toca Firebase.
+   */
+  getCurrentUser: () => Promise<User | null>;
   /** Arma el servicio de paneles ya envuelto en la caché progresiva para `user`. */
   createPanelsService: (user: User) => PanelsService;
 }
 
 function defaultDeps(): PanelLoaderDeps {
   return {
-    getCurrentUser,
+    getCurrentUser: () => getCurrentUser(firebaseService.auth),
     createPanelsService: (user) =>
       new PanelsService(
         new CachedPanelsRepository(
@@ -78,12 +81,10 @@ export function createPanelLoader(deps: PanelLoaderDeps = defaultDeps()) {
       throw redirect(`/home?openModal=${modal}`);
     }
 
-    const user = await deps.getCurrentUser(firebaseService.auth);
+    const user = await deps.getCurrentUser();
     if (!user) throw redirect("/login");
 
     const panelsService = deps.createPanelsService(user);
-
-    console.log("Parsed path:", parsed);
 
     const homePanel = await panelsService.getHomePanel();
 
@@ -94,13 +95,12 @@ export function createPanelLoader(deps: PanelLoaderDeps = defaultDeps()) {
     // La cadena de panelIds del parser ya incluye la ruta completa (home/child/grandchild).
     // Si el primer panelId es el homePanel, usamos la cadena tal cual.
     // Si no, preprendemos el homePanel (caso donde la URL es simplemente "task" o similar).
-    const panelsIdParsed = parsed.path.panelIds[0] === homePanel.value.id 
-      ? parsed.path.panelIds 
+    const panelsIdParsed = parsed.path.panelIds[0] === homePanel.value.id
+      ? parsed.path.panelIds
       : [homePanel.value.id, ...parsed.path.panelIds];
 
     const chainResult = await panelsService.resolveChain(panelsIdParsed);
 
-    console.log("Chain result: ", chainResult);
     if (isErr(chainResult)) {
       // Cadena inventada/rota (panel inexistente, o anidado en otro lado):
       // nunca mostramos un error de pantalla completa por esto — es la

@@ -48,3 +48,27 @@
   border-radius: 6px;
   font-size: 0.85rem;
 }
+
+@media only screen and (max-width: 600px) {
+  .loginPage__card {
+    max-width: 55%;
+  }
+}
+
+@media only screen and (min-width: 600px) {
+  .loginPage__card {
+    max-width: 75%;
+  }
+}
+
+@media only screen and (min-width: 768px) {
+  .loginPage__card {
+    max-width: 90%;
+  }
+}
+
+@media only screen and (min-width: 992px) {
+  .loginPage__card {
+    max-width: 100%;
+  }
+}

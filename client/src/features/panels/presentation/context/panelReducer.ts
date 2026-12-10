@@ -18,6 +18,12 @@ export type PanelsState =
       selectedPanel?: Panel;
       currentPanel: Panel;
       subPanels: Panel[];
+      /**
+       * `false` hasta que llega la primera lectura de hijos del `currentPanel`.
+       * Sin esto `subPanels: []` es ambiguo ("aún cargando" vs "sin hijos") y
+       * la UI de estado vacío parpadearía en cada navegación.
+       */
+      subPanelsLoaded: boolean;
     }
   | {
       status: "error";
@@ -111,6 +117,10 @@ export function panelsReducer(
         subPanels: isSameCurrentPanel && state.status === "panel"
           ? state.subPanels
           : [],
+        subPanelsLoaded:
+          isSameCurrentPanel && state.status === "panel"
+            ? state.subPanelsLoaded
+            : false,
       };
     }
 
@@ -132,6 +142,7 @@ export function panelsReducer(
       return {
         ...state,
         subPanels: action.payload.panels,
+        subPanelsLoaded: true,
       };
     }
 
@@ -303,15 +314,25 @@ export function panelsReducer(
         error: action.payload,
       };
 
-    case "SELECT_PANEL":
+    case "SELECT_PANEL": {
+      // Re-seleccionar el MISMO panel (PanelRoute lo hace cada vez que el
+      // loader entrega un objeto nuevo) no cambia `currentPanel.id`, así que
+      // el efecto de panelsContext.tsx no vuelve a cargar los hijos: hay que
+      // conservarlos, o quedarían vacíos para siempre.
+      const isSamePanel =
+        state.status === "panel" && state.currentPanel.id === action.payload.id;
+
       return {
         status: "panel",
         currentPanel: action.payload,
         selectedPanel: undefined,
         // Panel nuevo: los subPanels anteriores ya no son válidos, se
         // recargan vía el efecto de sincronización en panelsContext.tsx.
-        subPanels: [],
+        subPanels: isSamePanel && state.status === "panel" ? state.subPanels : [],
+        subPanelsLoaded:
+          isSamePanel && state.status === "panel" ? state.subPanelsLoaded : false,
       };
+    }
 
     case "CLEAR_ERROR":
       return state.status === "error" ? { status: "loading" } : state;

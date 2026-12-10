@@ -1,7 +1,8 @@
 import { TRPCError } from "@trpc/server";
-import { router, protectedProcedure } from "../../trpc/trpc.ts";
-import { asObject, asString } from "../../trpc/validate.ts";
-import { fetchEmojisFromGemini } from "./emojis/getEmoji.ts";
+import type { QueryDocumentSnapshot } from "firebase-admin/firestore";
+import { router, protectedProcedure, publicProcedure } from "../../trpc/trpc.js";
+import { asObject, asString } from "../../trpc/validate.js";
+import { fetchEmojisFromGemini } from "./emojis/getEmoji.js";
 
 export interface EmojiInput {
   word: string;
@@ -11,12 +12,23 @@ export interface EmojiInput {
 export function parseEmojiInput(raw: unknown): EmojiInput {
   const value = asObject(raw);
 
-  console.log("Value parsed:", value);
+  const word = asString(value.word, "word").trim();
+  const lang =
+    value.lang === undefined ? "es_es" : asString(value.lang, "lang").trim();
+  if (word.length > 80) {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: '"word" no puede superar los 80 caracteres.',
+    });
+  }
+  if (lang.length > 20) {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: '"lang" no puede superar los 20 caracteres.',
+    });
+  }
 
-  return {
-    word: value.word === undefined ? "" : asString(value.word, "word"),
-    lang: value.lang === undefined ? "es_es" : asString(value.lang, "lang"),
-  };
+  return { word, lang };
 }
 
 export async function getEmojiSuggestions(input: EmojiInput): Promise<Record<string, number>> {
@@ -29,15 +41,14 @@ export async function getEmojiSuggestions(input: EmojiInput): Promise<Record<str
 }
 
 export const suggestionsRouter = router({
-  emoji: protectedProcedure.input(parseEmojiInput).query(async ({ input }) => {
-    console.log("Input:", input);
+  emoji: publicProcedure.input(parseEmojiInput).query(async ({ input }) => {
     return getEmojiSuggestions(input);
   }),
 
   schedule: protectedProcedure.query(async ({ ctx }) => {
     const schedule = await ctx.db.collection("schedule").get();
 
-    return schedule.docs.map((doc) => ({
+    return schedule.docs.map((doc: QueryDocumentSnapshot) => ({
       id: doc.id,
       ...doc.data(),
     }));

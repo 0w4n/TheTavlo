@@ -53,3 +53,22 @@ export function asOneOfWithDefault<T extends string>(
   if (value === undefined) return fallback;
   return asOneOf(value, options, field);
 }
+
+/** Texto no vacío (tras `trim`) con longitud máxima. Devuelve el valor ya recortado. */
+export function asBoundedString(value: unknown, field: string, maxLength: number): string {
+  const text = asString(value, field).trim();
+  if (text.length > maxLength) {
+    badInput(`"${field}" no puede exceder ${maxLength} caracteres.`);
+  }
+  return text;
+}
+
+/** Igual que `asBoundedString`, pero `undefined`/`null` devuelven `undefined`. */
+export function asOptionalBoundedString(
+  value: unknown,
+  field: string,
+  maxLength: number,
+): string | undefined {
+  if (value === undefined || value === null) return undefined;
+  return asBoundedString(value, field, maxLength);
+}

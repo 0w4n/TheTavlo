@@ -1,6 +1,7 @@
 import { TRPCError } from "@trpc/server";
-import { router, protectedProcedure } from "../../trpc/trpc.ts";
-import { asObject, asOneOf, asString } from "../../trpc/validate.ts";
+import type { Firestore, QuerySnapshot } from "firebase-admin/firestore";
+import { router, protectedProcedure } from "../../trpc/trpc.js";
+import { asObject, asOneOf, asString } from "../../trpc/validate.js";
 
 const COLLECTIONS = ["tasks", "events", "exams", "boards"] as const;
 const STRATEGIES = ["move", "merge", "keep-separate"] as const;
@@ -14,7 +15,7 @@ function parseMigrationInput(raw: unknown) {
   };
 }
 
-async function readGuestCollections(db: FirebaseFirestore.Firestore, guestId: string) {
+async function readGuestCollections(db: Firestore, guestId: string) {
   return Promise.all(COLLECTIONS.map(async (name) => ({
     name,
     snapshot: await db.collection(`guests/${guestId}/${name}`).get(),
@@ -25,7 +26,7 @@ export const migrationRouter = router({
   checkExistingData: protectedProcedure.input((raw) => ({ userId: asString(asObject(raw).userId, "userId") })).query(async ({ ctx, input }) => {
     if (input.userId !== ctx.user.uid) throw new TRPCError({ code: "FORBIDDEN", message: "No puedes consultar los datos de otro usuario." });
     const collections = await Promise.all(COLLECTIONS.map((name) => ctx.db.collection(`users/${input.userId}/${name}`).limit(1).get()));
-    return collections.some((snapshot) => !snapshot.empty);
+    return collections.some((snapshot: QuerySnapshot) => !snapshot.empty);
   }),
 
   migrate: protectedProcedure.input(parseMigrationInput).mutation(async ({ ctx, input }) => {

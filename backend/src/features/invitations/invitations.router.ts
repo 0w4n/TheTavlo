@@ -1,10 +1,15 @@
 import { randomBytes } from "node:crypto";
 import { TRPCError } from "@trpc/server";
-import { FieldValue, type DocumentReference } from "firebase-admin/firestore";
-import { protectedProcedure, publicProcedure, router } from "../../trpc/trpc.ts";
-import { adminAuth, adminDb } from "../../firebase/config.ts";
-import { sendInvitationEmail } from "../../services/resend.ts";
-import { asEmail, asObject, asOneOf, asOneOfWithDefault, asString } from "../../trpc/validate.ts";
+import {
+  FieldValue,
+  type DocumentData,
+  type DocumentReference,
+  type QueryDocumentSnapshot,
+} from "firebase-admin/firestore";
+import { protectedProcedure, publicProcedure, router } from "../../trpc/trpc.js";
+import { adminAuth, adminDb } from "../../firebase/config.js";
+import { sendInvitationEmail } from "../../services/resend.js";
+import { asEmail, asObject, asOneOf, asOneOfWithDefault, asString } from "../../trpc/validate.js";
 
 // Mismos valores que UserRole/AccountType del dominio en el cliente
 // (client/src/features/invitations/domain/invitation.entity.ts y
@@ -113,8 +118,8 @@ function invitationUrl(invitationId: string, token: string): string {
  */
 function serializeInvitation(
   id: string,
-  data: FirebaseFirestore.DocumentData,
-): FirebaseFirestore.DocumentData {
+  data: DocumentData,
+): DocumentData {
   const targetRef = data.targetRef as DocumentReference | undefined;
   return {
     ...data,
@@ -127,8 +132,8 @@ function serializeInvitation(
 }
 
 function serializeSharedUser(
-  data: FirebaseFirestore.DocumentData,
-): FirebaseFirestore.DocumentData {
+  data: DocumentData,
+): DocumentData {
   return {
     ...data,
     createdAt: data.createdAt?.toMillis?.() ?? null,
@@ -196,7 +201,7 @@ export const invitationsRouter = router({
         throw new TRPCError({ code: "FORBIDDEN", message: "Solo el dueño puede listar invitados." });
       }
       const snapshot = await invitation.ref.collection("invitedUsers").get();
-      return snapshot.docs.map((document) => serializeSharedUser(document.data()));
+      return snapshot.docs.map((document: QueryDocumentSnapshot) => serializeSharedUser(document.data()));
     }),
 
   /**

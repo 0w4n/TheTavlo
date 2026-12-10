@@ -1,0 +1,54 @@
+.page-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-6);
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: var(--spacing-8) var(--spacing-4);
+  color: var(--color-textPrimary);
+}
+
+.page-view__header {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--spacing-4);
+  flex-wrap: wrap;
+}
+
+.page-view__title {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  margin: 0;
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+}
+
+/* El título recibe foco programático al navegar; sin anillo "fantasma",
+   pero los controles interactivos conservan el suyo. */
+.page-view__title:focus {
+  outline: none;
+}
+
+.page-view__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.page-view__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--spacing-3);
+  padding-top: var(--spacing-4);
+  border-top: 1px solid var(--color-border, rgba(160, 179, 168, 0.2));
+}
+
+@media (min-width: 768px) {
+  .page-view {
+    padding: var(--spacing-8);
+  }
+}

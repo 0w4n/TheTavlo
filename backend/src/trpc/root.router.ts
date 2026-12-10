@@ -1,14 +1,16 @@
-import { router } from "./trpc.ts";
-import { invitationsRouter } from "../features/invitations/invitations.router.ts";
-import { suggestionsRouter } from "../features/suggestions/suggestions.router.ts";
-import { panelsRouter } from "../features/panels/panels.router.ts";
-import { widgetsRouter } from "../features/widgets/widgets.router.ts";
-import { eventsRouter } from "../features/events/events.router.ts";
-import { tasksRouter } from "../features/task/tasks.router.ts";
-import { migrationRouter } from "../features/invitations/migration.router.ts";
-import { dirtyNoteRouter } from "../features/dirtyNote/dirtyNote.router.ts";
-import { scheduleRouter } from "../features/schedule/schedule.router.ts";
-import { cookingBookRouter } from "../features/cookingBook/cookingBook.router.ts";
+import { router } from "./trpc.js";
+import { invitationsRouter } from "../features/invitations/invitations.router.js";
+import { suggestionsRouter } from "../features/suggestions/suggestions.router.js";
+import { panelsRouter } from "../features/panels/panels.router.js";
+import { widgetsRouter } from "../features/widgets/widgets.router.js";
+import { eventsRouter } from "../features/events/events.router.js";
+import { tasksRouter } from "../features/task/tasks.router.js";
+import { migrationRouter } from "../features/invitations/migration.router.js";
+import { dirtyNoteRouter } from "../features/dirtyNote/dirtyNote.router.js";
+import { scheduleRouter } from "../features/schedule/schedule.router.js";
+import { cookingBookRouter } from "../features/cookingBook/cookingBook.router.js";
+import { pluginsRouter } from "../features/plugins/plugins.router.js";
+import { riseRouter } from "../features/rise/rise.router.js";
 
 export const appRouter = router({
   invitations: invitationsRouter,
@@ -20,7 +22,9 @@ export const appRouter = router({
   migration: migrationRouter,
   dirtyNote: dirtyNoteRouter,
   schedule: scheduleRouter,
-  cookingBook: cookingBookRouter
+  cookingBook: cookingBookRouter,
+  plugins: pluginsRouter,
+  rise: riseRouter,
 });
 
 // Tipo que el cliente necesita para tener autocompletado + type-safety end

@@ -1,0 +1,95 @@
+.templates-modal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+  width: 100%;
+}
+
+.templates-modal__category {
+  margin: 0 0 var(--spacing-2);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-text-tertiary, #a0b3a8);
+}
+
+.templates-modal__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: var(--spacing-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.templates-modal__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+  width: 100%;
+  padding: var(--spacing-3) var(--spacing-4);
+  text-align: left;
+  cursor: pointer;
+  color: var(--color-text-primary, #fff);
+  background: var(--color-bg-surface, #152419);
+  border: 1px solid var(--color-border, #c5d1cb);
+  border-radius: var(--radius-lg, 0.75rem);
+  transition: border-color var(--duration-fast, 150ms), background var(--duration-fast, 150ms);
+}
+
+.templates-modal__item:hover {
+  border-color: var(--color-accent-400, #849aff);
+}
+
+.templates-modal__item[aria-pressed="true"] {
+  border-color: var(--color-accent-500, #6b7df6);
+  background: rgba(107, 125, 246, 0.12);
+}
+
+.templates-modal__item:focus-visible,
+.templates-modal__name input:focus-visible {
+  outline: 3px solid var(--color-focus, #6b7df6);
+  outline-offset: 2px;
+}
+
+.templates-modal__item-name {
+  font-weight: 600;
+}
+
+.templates-modal__item-meta {
+  font-size: 0.875rem;
+  color: var(--color-text-secondary, #c5d1cb);
+}
+
+.templates-modal__name {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+
+.templates-modal__name label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-text-primary, #fff);
+}
+
+.templates-modal__name input {
+  height: 2.75rem;
+  padding: 0 var(--spacing-4);
+  color: var(--color-text-primary, #fff);
+  background: var(--color-bg-surface, #152419);
+  border: 1px solid var(--color-border, #c5d1cb);
+  border-radius: var(--radius-md, 0.625rem);
+}
+
+.templates-modal__error {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-error, #ef4444);
+}
+
+.templates-modal__empty {
+  margin: 0;
+  color: var(--color-text-secondary, #c5d1cb);
+}

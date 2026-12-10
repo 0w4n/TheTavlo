@@ -31,12 +31,14 @@ export type HeaderDropDownIconAction = {
   type: "dropdown";
   options: DropdownItemProps[];
   iconTrigger: string;
+  className?: string;
 };
 
 export type HeaderDropDownChildrenAction = {
   type: "dropdown";
   options: DropdownItemProps[];
   childrenTrigger: ReactNode;
+  className?: string;
 };
 
 export type HeaderDropDownAction =
@@ -54,12 +56,10 @@ export interface HeaderChildrenAction {
 ===================== */
 
 export interface HeaderProps extends HTMLAttributes<HTMLElement> {
-  logo?: ReactNode;
-  logoText?: string;
-  logoHref?: string;
+  /** Contenido de la zona izquierda (p. ej. el breadcrumb). Si se omite no se pinta nada. */
+  leftContent?: ReactNode;
   actions?: HeaderAction[];
   rightContent?: ReactNode;
-  dateTimeItem?: ReactNode;
 }
 
 export function isIconTrigger(

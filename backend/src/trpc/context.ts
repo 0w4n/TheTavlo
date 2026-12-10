@@ -1,5 +1,6 @@
 import type { CreateExpressContextOptions } from "@trpc/server/adapters/express";
-import { adminAuth, adminDb, firebaseApp } from "../firebase/config.ts";
+import type { Firestore } from "firebase-admin/firestore";
+import { adminAuth, adminDb, firebaseApp } from "../firebase/config.js";
 
 export interface AuthedUser {
   uid: string;
@@ -10,7 +11,8 @@ export interface AuthedUser {
 
 export interface Context {
   user: AuthedUser | null;
-  db: FirebaseFirestore.Firestore;
+  db: Firestore;
+  appCheckToken: string | null;
 }
 
 /**
@@ -22,10 +24,10 @@ export interface Context {
  */
 export async function createContext({ req }: CreateExpressContextOptions): Promise<Context> {
   const authHeader = req.headers.authorization;
-  if (!authHeader?.startsWith("Bearer ")) return { user: null, db: adminDb };
+  if (!authHeader?.startsWith("Bearer ")) return { user: null, db: adminDb, appCheckToken: null };
 
   const idToken = authHeader.slice("Bearer ".length).trim();
-  if (!idToken) return { user: null, db: adminDb };
+  if (!idToken) return { user: null, db: adminDb, appCheckToken: null };
   try {
     const decoded = await adminAuth.verifyIdToken(idToken);
     return {
@@ -35,14 +37,12 @@ export async function createContext({ req }: CreateExpressContextOptions): Promi
         isAnonymous: decoded.firebase.sign_in_provider === "anonymous",
       },
       db: adminDb,
+      appCheckToken: req.headers["x-firebase-appcheck"] as string | null,
     };
   } catch (error) {
     const verificationError = error as { code?: string; message?: string };
-    console.error("No se pudo verificar el token de Firebase", {
-      code: verificationError.code ?? "unknown",
-      message: verificationError.message ?? "unknown",
-      projectId: firebaseApp.options.projectId ?? "unknown",
-    });
-    return { user: null, db: adminDb };
+    console.error("EXACT FIREBASE TOKEN VERIFICATION ERROR:", error, " as: ", verificationError);
+    throw error;
+    // return { user: null, db: adminDb, appCheckToken: req.headers["x-firebase-appcheck"] as string | null };
   }
 }

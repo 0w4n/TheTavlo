@@ -23,3 +23,19 @@
   margin: 0;
   line-height: var(--line-height-tight);
 }
+
+.modal__header--actions {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--spacing-2);
+  flex-shrink: 0;
+}
+
+/* Objetivo táctil mínimo de 44x44px (WCAG 2.5.5) en pantallas táctiles. */
+@media (pointer: coarse) {
+  .modal__open-page-button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
