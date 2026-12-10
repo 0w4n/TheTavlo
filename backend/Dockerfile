@@ -2,7 +2,7 @@
 FROM node:lts-alpine AS builder
 
 # Instalar pnpm globalmente
-RUN corepack enable && corepack prepare pnpm@latest --activate
+RUN npm install -g pnpm
 
 WORKDIR /app
 
@@ -21,7 +21,7 @@ RUN pnpm run build
 # --- Etapa de producción ---
 FROM node:lts-alpine AS runner
 
-RUN corepack enable && corepack prepare pnpm@latest --activate
+RUN npm install -g pnpm
 
 WORKDIR /app
 
