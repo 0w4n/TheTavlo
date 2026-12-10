@@ -47,14 +47,14 @@ const DEFAULT_THEME_CONFIG: Omit<ThemeConfig, "id"> = {
   updatedAt: Timestamp.now(),
 };
 
-const THEME_CLASSES = [
-  "light",
-  "dark",
-  "light-medium-contrast",
-  "dark-medium-contrast",
-  "light-high-contrast",
-  "dark-high-contrast",
-] as const;
+// const THEME_CLASSES = [
+//   "light",
+//   "dark",
+//   "light-medium-contrast",
+//   "dark-medium-contrast",
+//   "light-high-contrast",
+//   "dark-high-contrast",
+// ] as const;
 
 function applyThemeClass(mode: ThemeMode, contrast: ThemeContrast) {
   const className = applyThemePreference({ mode, contrast });
@@ -88,7 +88,7 @@ export function ThemeProvider({
     updatedAt: Timestamp.now(),
   });
 
-  const [loading, setLoading] = useState(true);
+  const [_loading, setLoading] = useState(true);
 
   useEffect(() => {
     const loadTheme = async () => {

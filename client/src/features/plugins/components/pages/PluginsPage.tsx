@@ -2,7 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { Header } from "#components/organisms/header";
 import { Button } from "#components/atoms/button";
 import { buildUserMenuAction } from "#components/organisms/header/userMenuAction";
-import { MarketplacePage } from "#features/plugins";
+import { MarketplacePage } from "#features/plugins/marketplace/components/MarketplacePage";
 import useAuth from "#core/auth/presentation/hooks/useAuth";
 import useGlobalContext from "#core/globalContext/hooks/useGlobalContext";
 import { useDocumentTitle } from "#core/routing/useDocumentTitle";

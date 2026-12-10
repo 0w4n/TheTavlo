@@ -1,4 +1,4 @@
-import type { TavloPlugin, TavloPluginConstructor } from "../../../types/tavlo";
+import type { TavloPlugin, TavloPluginConstructor } from "./../domain/plugin.modal";
 import { createPluginContext, type CreatePluginContextOptions, type PluginContextHandle } from "./createPluginContext";
 
 export interface MountedPlugin {
