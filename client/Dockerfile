@@ -1,5 +1,5 @@
 # --- Etapa de construcción ---
-FROM node:20-alpine AS builder
+FROM node:lts-alpine AS builder
 
 RUN corepack enable && corepack prepare pnpm@latest --activate
 

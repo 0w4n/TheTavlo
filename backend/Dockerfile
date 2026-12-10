@@ -1,5 +1,5 @@
 # --- Etapa de construcción ---
-FROM node:20-alpine AS builder
+FROM node:lts-alpine AS builder
 
 # Instalar pnpm globalmente
 RUN corepack enable && corepack prepare pnpm@latest --activate
@@ -19,7 +19,7 @@ COPY . .
 RUN pnpm run build
 
 # --- Etapa de producción ---
-FROM node:20-alpine AS runner
+FROM node:lts-alpine AS runner
 
 RUN corepack enable && corepack prepare pnpm@latest --activate
 
