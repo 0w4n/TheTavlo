@@ -46,3 +46,10 @@ function buildApp(): App {
 export const firebaseApp = buildApp();
 export const adminAuth = getAuth(firebaseApp);
 export const adminDb = getFirestore(firebaseApp);
+// Defensa en profundidad: evita que un `undefined` accidental tumbe escrituras.
+// Los stores también deben sanear datos; esto no sustituye esa validación.
+try {
+  adminDb.settings({ ignoreUndefinedProperties: true });
+} catch {
+  // settings() solo puede llamarse una vez; ignorar si ya se inicializó.
+}

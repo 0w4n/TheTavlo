@@ -13,7 +13,10 @@ vi.mock("#components/organisms/header/userMenuAction", () => ({
 }));
 
 vi.mock("#core/auth/presentation/hooks/useAuth", () => ({
-  default: () => ({ signOut: vi.fn() }),
+  default: () => ({
+    state: { status: "authenticated", user: { id: "u1", isDev: false } },
+    signOut: vi.fn(),
+  }),
 }));
 
 vi.mock("#core/globalContext/hooks/useGlobalContext", () => ({
@@ -42,6 +45,10 @@ vi.mock("./../presentation/hooks/useTemplatesParent", () => ({
 
 vi.mock("../components/MarketplaceCatalog", () => ({
   MarketplaceCatalog: () => <div data-testid="plugins-catalog" />,
+}));
+
+vi.mock("#features/plugins/components/DevPluginsPanel", () => ({
+  DevPluginsPanel: () => <div data-testid="dev-plugins-panel" />,
 }));
 
 const { marketplaceRoutes } = await import("./marketplaceRoutes");

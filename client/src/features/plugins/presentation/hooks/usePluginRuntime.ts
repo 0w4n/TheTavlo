@@ -6,3 +6,7 @@ export function usePluginRuntime() {
   if (!value) throw new Error("usePluginRuntime debe usarse dentro de <PluginRuntimeProvider>");
   return value;
 }
+
+export function useOptionalPluginRuntime() {
+  return useContext(PluginRuntimeContext);
+}

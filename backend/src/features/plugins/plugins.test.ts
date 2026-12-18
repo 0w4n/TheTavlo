@@ -9,6 +9,13 @@ import { pluginsRouter } from "./plugins.router.js";
 type Data = Record<string, any>;
 const coded = (code: number) => Object.assign(new Error("fs"), { code });
 const field = (d: Data, path: string) => path.split(".").reduce<any>((v, k) => v?.[k], d);
+const assertNoUndefined = (v: any, path = "data"): void => {
+  if (v === undefined) throw new Error(`Firestore undefined is not allowed (found in ${path})`);
+  if (v === null || typeof v !== "object") return;
+  if (v instanceof Date) return;
+  if (Array.isArray(v)) { v.forEach((x, i) => assertNoUndefined(x, `${path}[${i}]`)); return; }
+  for (const [k, val] of Object.entries(v)) assertNoUndefined(val, `${path}.${k}`);
+};
 
 class Snap {
   constructor(readonly ref: Ref, private readonly raw: Data | undefined) {}
@@ -54,6 +61,7 @@ class Ref {
   getSync() { return new Snap(this, this.db.docs.get(this.path)); }
   async get() { return this.getSync(); }
   apply(data: Data, o?: { merge?: boolean }) {
+    assertNoUndefined(data, this.path);
     this.db.docs.set(this.path, structuredClone(o?.merge ? { ...this.db.docs.get(this.path), ...data } : data));
   }
   async set(d: Data, o?: { merge?: boolean }) { this.apply(d, o); }
@@ -145,6 +153,130 @@ test("documento nº 1001 → TOO_MANY_REQUESTS (create y set sobre inexistente);
   assert.deepEqual(await owner.delete(base(`notes/${id}`)), { deleted: false }); // idempotente
   assert.equal(db.docs.get(root)!.docCount, 999);
 });
+
+// ── Dev plugins (local development) ─────────────────────────────────────────────────────────
+const devManifest = (id = "dev.local") => ({
+  manifestVersion: 1, hostApi: 1, id, name: "Local Dev", version: "0.0.1", description: "dev", author: { name: "Dev" }, license: "MIT",
+  permissions: ["db.read", "db.write"], widgets: [{ key: "main", name: "Main", description: "" }],
+});
+
+function setupDev() {
+  const db = new FakeDb();
+  const ownerDev = pluginsRouter.createCaller({ db, user: { uid: "owner", isAnonymous: false, email: "o@x.com", isDev: true }, appCheckToken: null } as any);
+  const ownerNoDev = pluginsRouter.createCaller({ db, user: { uid: "owner", isAnonymous: false, email: "o@x.com", isDev: false }, appCheckToken: null } as any);
+  const otherDev = pluginsRouter.createCaller({ db, user: { uid: "other", isAnonymous: false, email: "x@x.com", isDev: true }, appCheckToken: null } as any);
+  return { db, ownerDev, ownerNoDev, otherDev };
+}
+
+test("dev plugins: no-dev no puede listar/registrar/eliminar", async () => {
+  const { ownerNoDev } = setupDev();
+  await rejects(ownerNoDev.dev.list(), "FORBIDDEN");
+  await rejects(ownerNoDev.dev.register({ manifest: devManifest(), sourceUrl: "http://localhost:5173/index.html" } as any), "FORBIDDEN");
+  await rejects(ownerNoDev.dev.remove({ pluginId: "dev.local" } as any), "FORBIDDEN");
+});
+
+test("dev plugins: registro valida URL loopback y manifiesto", async () => {
+  const { ownerDev } = setupDev();
+  await rejects(ownerDev.dev.register({ manifest: devManifest(), sourceUrl: "https://evil.com/index.html" } as any), "BAD_REQUEST");
+  await rejects(ownerDev.dev.register({ manifest: devManifest(), sourceUrl: "http://192.168.1.2/index.html" } as any), "BAD_REQUEST");
+  await rejects(ownerDev.dev.register({ manifest: { ...devManifest(), id: "BAD ID" }, sourceUrl: "http://localhost:5173/index.html" } as any), "BAD_REQUEST");
+  const rec = await ownerDev.dev.register({ manifest: devManifest(), sourceUrl: "http://localhost:5173/index.html", enabled: true } as any);
+  assert.equal(rec.pluginId, "dev.local");
+  assert.equal(rec.origin, "local-dev");
+  assert.equal(rec.status, "ready");
+  const list = await ownerDev.dev.list();
+  assert.equal(list.length, 1);
+});
+
+test("dev plugins: register/refreshStatus/setEnabled no escriben undefined en Firestore", async () => {
+  const { db, ownerDev } = setupDev();
+  const rec = await ownerDev.dev.register({ manifest: devManifest(), sourceUrl: "http://localhost:5173/index.html", enabled: true } as any);
+  assert.equal(rec.lastError, null);
+  assert.equal(rec.lastValidatedAt !== null, true);
+  const stored = db.docs.get("users/owner/devPlugins/dev.local")!;
+  assert.equal(stored.lastError, null);
+  assert.notEqual(stored.lastError, undefined);
+  assert.equal("lastError" in stored, true);
+
+  const refreshed = await ownerDev.dev.refreshStatus({ pluginId: "dev.local" } as any);
+  assert.equal(refreshed.status, "ready");
+  assert.equal(refreshed.lastError, null);
+  const stored2 = db.docs.get("users/owner/devPlugins/dev.local")!;
+  assert.equal(stored2.lastError, null);
+
+  const toggled = await ownerDev.dev.setEnabled({ pluginId: "dev.local", enabled: false } as any);
+  assert.equal(toggled.enabled, false);
+  assert.equal(toggled.lastError, null);
+  const stored3 = db.docs.get("users/owner/devPlugins/dev.local")!;
+  assert.equal(stored3.lastError, null);
+});
+
+test("dev plugins: colisión con marketplace instalado se rechaza", async () => {
+  const { db, ownerDev } = setupDev();
+  db.docs.set("users/owner/installedPlugins/acme.notes", { pluginId: "acme.notes", version: "1.0.0", grantedPermissions: ["db.read"] });
+  await rejects(ownerDev.dev.register({ manifest: devManifest("acme.notes"), sourceUrl: "http://localhost:5173/index.html" } as any), "CONFLICT");
+});
+
+test("dev plugins: forPanel solo los expone al owner dev (no a no-dev ni a otro usuario)", async () => {
+  const { db, ownerDev, ownerNoDev, otherDev } = setupDev();
+  // widget/instalación mínima para que assertReadable pase como owner
+  db.docs.set("users/owner/panels/p1/widgets/w1", { type: "plugin:dev.local/main" });
+  await ownerDev.dev.register({ manifest: devManifest(), sourceUrl: "http://127.0.0.1:3000/index.html", enabled: true } as any);
+
+  const scope = { ownerId: "owner", ownerAccountType: "users" as const, panelId: "p1" };
+  const asOwner = await (ownerDev as any).runtime.forPanel(scope);
+  assert.equal(asOwner.length, 1);
+  assert.equal(asOwner[0].source, "local-dev");
+  assert.equal(asOwner[0].integrity, "dev");
+
+  const asNoDev = await (ownerNoDev as any).runtime.forPanel(scope);
+  assert.equal(asNoDev.length, 0);
+
+  // otro usuario dev no ve dev plugins ajenos (y además no tiene acceso al panel)
+  await rejects((otherDev as any).runtime.forPanel(scope), "FORBIDDEN");
+});
+
+test("dev plugins: dbGuards permite acceso a owner dev habilitado y bloquea no-dev/deshabilitado", async () => {
+  const { db, ownerDev, ownerNoDev } = setupDev();
+  db.docs.set("users/owner/panels/p1/widgets/w1", { type: "plugin:dev.local/main" });
+  await ownerDev.dev.register({ manifest: devManifest(), sourceUrl: "http://localhost:5173/index.html", enabled: true } as any);
+  const ownerDb = (ownerDev as any).runtime.db;
+  const noDevDb = (ownerNoDev as any).runtime.db;
+  const input = { ownerId: "owner", ownerAccountType: "users", panelId: "p1", widgetId: "w1", target: "instance", path: "notes/a", data: { ok: true } };
+  const created = await ownerDb.set(input);
+  assert.equal(created.path, "notes/a");
+  const got = await ownerDb.get({ ownerId: "owner", ownerAccountType: "users", panelId: "p1", widgetId: "w1", target: "instance", path: "notes/a" });
+  assert.deepEqual(got.data, { ok: true });
+
+  await rejects(noDevDb.get({ ownerId: "owner", ownerAccountType: "users", panelId: "p1", widgetId: "w1", target: "instance", path: "notes/a" }), "FORBIDDEN");
+
+  await ownerDev.dev.setEnabled({ pluginId: "dev.local", enabled: false } as any);
+  await rejects(ownerDb.get({ ownerId: "owner", ownerAccountType: "users", panelId: "p1", widgetId: "w1", target: "instance", path: "notes/a" }), "FORBIDDEN");
+});
+
+test("pluginStore.firestore: upsert/patch de dev plugin sanea undefined (lastError)", async () => {
+  const { PluginStore } = await import("./infrastructure/pluginStore.firestore.js");
+  const db = new FakeDb();
+  const store = new PluginStore(db as any);
+  const rec = await store.upsertDevPlugin("u1", {
+    pluginId: "dev.local",
+    manifest: devManifest() as any,
+    source: { kind: "local-url", url: "http://localhost:5173/index.html" },
+    enabled: true,
+    status: "ready",
+    lastError: undefined as any,
+    lastValidatedAt: new Date().toISOString(),
+  });
+  assert.equal(rec.lastError, null);
+  const stored = db.docs.get("users/u1/devPlugins/dev.local") as any;
+  assert.equal(stored.lastError, null);
+
+  const patched = await store.patchDevPlugin("u1", "dev.local", { status: "ready", lastError: undefined as any, lastValidatedAt: new Date().toISOString() });
+  assert.equal(patched?.lastError, null);
+  const stored2 = db.docs.get("users/u1/devPlugins/dev.local") as any;
+  assert.equal(stored2.lastError, null);
+});
+
 
 test("viewer escribiendo → FORBIDDEN (en instance y panel); leer sí; no-miembro no lee", async () => {
   const { owner, viewer, db } = setup();

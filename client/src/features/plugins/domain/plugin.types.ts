@@ -28,6 +28,22 @@ export interface PluginManifest {
   widgets: WidgetManifest[];
 }
 
+export type DevPluginStatus = "draft" | "ready" | "invalid" | "error";
+
+export interface DevPluginRecord {
+  pluginId: string;
+  manifest: PluginManifest;
+  source: { kind: "local-url"; url: string };
+  enabled: boolean;
+  status: DevPluginStatus;
+  lastError: string | null;
+  lastValidatedAt: string | null;
+  lastLoadedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  origin: "local-dev";
+}
+
 export interface ResolvedPlugin {
   pluginId: string;
   version: string;
@@ -36,6 +52,8 @@ export interface ResolvedPlugin {
   bundleUrls: string[];
   integrity: string;
   permissions: PluginPermission[];
+  /** "marketplace" (default/ausente) o "local-dev" (solo owner dev). */
+  source?: "marketplace" | "local-dev";
 }
 
 export interface PanelScope {

@@ -1,10 +1,26 @@
 import type { Firestore } from "firebase-admin/firestore";
 import type {
-  AccountType, InstalledPlugin, PluginCatalogEntry, PluginRelease,
+  AccountType, DevPluginRecord, DevPluginStatus, InstalledPlugin, PluginCatalogEntry, PluginRelease,
 } from "../domain/plugin.types.js";
 
 const releaseKey = (id: string, version: string) => `${id}__${version}`;
 const now = () => new Date().toISOString();
+
+/** Omite claves con valor `undefined` para evitar errores de Firestore (los docs no aceptan undefined). */
+function omitUndefinedDeep<T>(value: T): T {
+  if (Array.isArray(value)) return value.map((v) => omitUndefinedDeep(v)) as T;
+  if (value && typeof value === "object") {
+    const proto = Object.getPrototypeOf(value);
+    if (proto === Object.prototype || proto === null) {
+      const out: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+        if (v !== undefined) out[k] = omitUndefinedDeep(v);
+      }
+      return out as T;
+    }
+  }
+  return value;
+}
 
 export class PluginStore {
   constructor(private readonly db: Firestore) {}
@@ -13,6 +29,9 @@ export class PluginStore {
   private releases() { return this.db.collection("pluginReleases"); }
   private installs(type: AccountType, ownerId: string) {
     return this.db.collection(`${type}/${ownerId}/installedPlugins`);
+  }
+  private devPlugins(ownerId: string) {
+    return this.db.collection(`users/${ownerId}/devPlugins`);
   }
 
   // ── catálogo ────────────────────────────────────────────────────────────
@@ -86,5 +105,43 @@ export class PluginStore {
   async listInstalled(type: AccountType, ownerId: string) {
     const s = await this.installs(type, ownerId).get();
     return s.docs.map((d) => d.data() as InstalledPlugin);
+  }
+
+  // ── dev plugins (privados, solo owner isDev) ────────────────────────────
+  async listDevPlugins(ownerId: string) {
+    const s = await this.devPlugins(ownerId).get();
+    return s.docs.map((d) => d.data() as DevPluginRecord);
+  }
+  async getDevPlugin(ownerId: string, pluginId: string) {
+    const s = await this.devPlugins(ownerId).doc(pluginId).get();
+    return s.exists ? (s.data() as DevPluginRecord) : null;
+  }
+  async upsertDevPlugin(ownerId: string, record: Omit<DevPluginRecord, "createdAt" | "updatedAt" | "origin"> & { createdAt?: string }) {
+    const ref = this.devPlugins(ownerId).doc(record.pluginId);
+    const existing = await ref.get();
+    const t = now();
+    const next: DevPluginRecord = omitUndefinedDeep({
+      ...record,
+      lastError: record.lastError ?? null,
+      createdAt: existing.exists ? ((existing.data() as DevPluginRecord).createdAt ?? record.createdAt ?? t) : (record.createdAt ?? t),
+      updatedAt: t,
+      origin: "local-dev",
+    }) as DevPluginRecord;
+    await ref.set(next);
+    return next;
+  }
+  async patchDevPlugin(ownerId: string, pluginId: string, patch: Partial<Pick<DevPluginRecord, "enabled" | "status" | "lastError" | "lastValidatedAt" | "lastLoadedAt" | "manifest" | "source">>) {
+    const ref = this.devPlugins(ownerId).doc(pluginId);
+    const snap = await ref.get();
+    if (!snap.exists) return null;
+    const normalizedPatch: Record<string, unknown> = { ...(patch as Record<string, unknown>) };
+    if ("lastError" in normalizedPatch && normalizedPatch.lastError === undefined) normalizedPatch.lastError = null;
+    const next = omitUndefinedDeep({ ...(snap.data() as DevPluginRecord), ...normalizedPatch, updatedAt: now(), origin: "local-dev" as const }) as DevPluginRecord;
+    if (next.lastError === undefined) next.lastError = null;
+    await ref.set(next);
+    return next;
+  }
+  async removeDevPlugin(ownerId: string, pluginId: string) {
+    await this.devPlugins(ownerId).doc(pluginId).delete();
   }
 }

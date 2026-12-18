@@ -9,20 +9,36 @@ import {
   type User as FirebaseUser,
   type Auth,
 } from "firebase/auth";
+import { doc, getDoc, type Firestore } from "firebase/firestore";
 import type { GoogleUser, GuestUser, User } from "../domain/user.entity";
 import type { AuthRepository } from "../app/authRepository.interface";
 
 export class FirebaseAuthRepository implements AuthRepository {
   private googleProvider: GoogleAuthProvider;
+  private isDevCache = new Map<string, boolean>();
 
-  constructor(private auth: Auth) {
+  constructor(private auth: Auth, private firestore?: Firestore) {
     this.googleProvider = new GoogleAuthProvider();
     this.googleProvider.setCustomParameters({
       prompt: "select_account",
     });
   }
 
-  private mapFirebaseUser(firebaseUser: FirebaseUser): User {
+  private async readIsDev(uid: string): Promise<boolean> {
+    if (!this.firestore) return false;
+    if (this.isDevCache.has(uid)) return this.isDevCache.get(uid)!;
+    try {
+      const snap = await getDoc(doc(this.firestore, "users", uid));
+      const value = snap.exists() ? (snap.data()?.isDev === true) : false;
+      this.isDevCache.set(uid, value);
+      return value;
+    } catch (error) {
+      console.error("[auth] no se pudo leer isDev; default false", error);
+      return false;
+    }
+  }
+
+  private mapFirebaseUser(firebaseUser: FirebaseUser, isDev = false): User {
     const isAnonymous = firebaseUser.isAnonymous;
 
     const baseUser = {
@@ -31,6 +47,7 @@ export class FirebaseAuthRepository implements AuthRepository {
       displayName: firebaseUser.displayName,
       photoURL: firebaseUser.photoURL,
       createdAt: new Date(firebaseUser.metadata.creationTime!),
+      isDev,
     };
 
     if (isAnonymous) {
@@ -38,6 +55,7 @@ export class FirebaseAuthRepository implements AuthRepository {
         ...baseUser,
         accountType: "guests" as const,
         guestId: firebaseUser.uid,
+        isDev: false,
       } as GuestUser;
     } else {
       return {
@@ -50,7 +68,7 @@ export class FirebaseAuthRepository implements AuthRepository {
 
   async signInAnonymously(): Promise<GuestUser> {
     const userCredential = await firebaseSignInAnonymously(this.auth);
-    return this.mapFirebaseUser(userCredential.user) as GuestUser;
+    return this.mapFirebaseUser(userCredential.user, false) as GuestUser;
   }
 
   async signInWithGoogle(): Promise<{ user: GoogleUser; isNewUser: boolean }> {
@@ -59,8 +77,9 @@ export class FirebaseAuthRepository implements AuthRepository {
         this.auth,
         this.googleProvider,
       );
+      const isDev = await this.readIsDev(userCredential.user.uid);
       return {
-        user: this.mapFirebaseUser(userCredential.user) as GoogleUser,
+        user: this.mapFirebaseUser(userCredential.user, isDev) as GoogleUser,
         isNewUser: getAdditionalUserInfo(userCredential)?.isNewUser ?? false,
       };
     } catch (error) {
@@ -79,17 +98,28 @@ export class FirebaseAuthRepository implements AuthRepository {
       currentUser,
       this.googleProvider,
     );
-    return this.mapFirebaseUser(userCredential.user) as GoogleUser;
+    const isDev = await this.readIsDev(userCredential.user.uid);
+    return this.mapFirebaseUser(userCredential.user, isDev) as GoogleUser;
   }
 
   getCurrentUser(): User | null {
     const firebaseUser = this.auth.currentUser;
-    return firebaseUser ? this.mapFirebaseUser(firebaseUser) : null;
+    if (!firebaseUser) return null;
+    const cachedIsDev = this.isDevCache.get(firebaseUser.uid) ?? false;
+    return this.mapFirebaseUser(firebaseUser, cachedIsDev);
   }
 
   onAuthStateChanged(callback: (user: User | null) => void): () => void {
     return firebaseOnAuthStateChanged(this.auth, (firebaseUser) => {
-      callback(firebaseUser ? this.mapFirebaseUser(firebaseUser) : null);
+      if (!firebaseUser) {
+        callback(null);
+        return;
+      }
+      void this.readIsDev(firebaseUser.uid).then((isDev) => {
+        // Evita pisar un estado más nuevo si la sesión cambió mientras leíamos.
+        if (this.auth.currentUser?.uid !== firebaseUser.uid) return;
+        callback(this.mapFirebaseUser(firebaseUser, isDev));
+      });
     });
   }
 

@@ -11,6 +11,7 @@ import { scheduleRouter } from "../features/schedule/schedule.router.js";
 import { cookingBookRouter } from "../features/cookingBook/cookingBook.router.js";
 import { pluginsRouter } from "../features/plugins/plugins.router.js";
 import { riseRouter } from "../features/rise/rise.router.js";
+import { markdownRouter } from "../features/markdown/markdown.router.js";
 
 export const appRouter = router({
   invitations: invitationsRouter,
@@ -25,6 +26,7 @@ export const appRouter = router({
   cookingBook: cookingBookRouter,
   plugins: pluginsRouter,
   rise: riseRouter,
+  markdown: markdownRouter,
 });
 
 // Tipo que el cliente necesita para tener autocompletado + type-safety end

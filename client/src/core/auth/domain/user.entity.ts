@@ -8,6 +8,8 @@ export interface User {
   accountType: AccountType;
   createdAt: Date;
   migratedFrom?: string; // guestId del que migró
+  /** Privilegio de desarrollador (users/{uid}.isDev). Por defecto false. */
+  isDev: boolean;
 }
 
 export interface GuestUser extends User {

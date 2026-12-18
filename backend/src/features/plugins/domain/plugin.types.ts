@@ -39,6 +39,28 @@ export interface InstalledPlugin {
   installedAt: string;
 }
 
+export type DevPluginStatus = "draft" | "ready" | "invalid" | "error";
+
+export interface DevPluginSource {
+  kind: "local-url";
+  url: string;
+}
+
+/** users/{uid}/devPlugins/{pluginId} — registro privado de desarrollo (solo isDev). */
+export interface DevPluginRecord {
+  pluginId: string;
+  manifest: PluginManifest;
+  source: DevPluginSource;
+  enabled: boolean;
+  status: DevPluginStatus;
+  lastError: string | null;
+  lastValidatedAt?: string;
+  lastLoadedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+  origin: "local-dev";
+}
+
 /** Lo que consume el runtime del cliente. */
 export interface ResolvedPlugin {
   pluginId: string;
@@ -48,6 +70,8 @@ export interface ResolvedPlugin {
   integrity: string;
   /** Intersección manifest.permissions ∩ concedidos: el manifest no puede escalar. */
   permissions: PluginPermission[];
+  /** "marketplace" (default/ausente) o "local-dev" (solo owner dev). */
+  source?: "marketplace" | "local-dev";
 }
 
 export interface MarketplaceListing {

@@ -8,6 +8,7 @@ import { appRouter } from "./trpc/root.router.js";
 import { createContext } from "./trpc/context.js";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { markdownService, markdownWatcher } from "./features/markdown/markdown.instance.js";
 
 const app = express();
 const PORT = process.env.PORT || 8080;
@@ -62,6 +63,33 @@ app.get("/terminos", (req, res) => {
 
 // export default serverless(app);
 
-app.listen(Number(PORT), HOST_NAME, () => {
-  console.log(`Server is running on ${HOST_NAME}:${PORT}`);
-});
+async function start() {
+  try {
+    await markdownService.init();
+    markdownWatcher.start();
+    console.log(`[markdown] Índice listo: ${markdownService.getStatus().documents} documento(s).`);
+  } catch (error) {
+    console.error("[markdown] No se pudo inicializar el índice markdown (se continúa sin bloquear):", error);
+  }
+
+  const server = app.listen(Number(PORT), HOST_NAME, () => {
+    console.log(`Server is running on ${HOST_NAME}:${PORT}`);
+  });
+
+  let shuttingDown = false;
+  const shutdown = async (signal: string) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    console.log(`[server] Cerrando por ${signal}...`);
+    await markdownWatcher.close().catch((error) => {
+      console.error("[markdown] Error cerrando watcher:", error);
+    });
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 5000).unref();
+  };
+
+  process.on("SIGINT", () => { void shutdown("SIGINT"); });
+  process.on("SIGTERM", () => { void shutdown("SIGTERM"); });
+}
+
+void start();

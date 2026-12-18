@@ -7,15 +7,17 @@ import useAuth from "#core/auth/presentation/hooks/useAuth";
 import useGlobalContext from "#core/globalContext/hooks/useGlobalContext";
 import { useDocumentTitle } from "#core/routing/useDocumentTitle";
 import LoadingPage from "#components/pages/LoadingPage";
+import { DevPluginsPanel } from "../DevPluginsPanel";
 
 /** `/plugins` — vive dentro de ProtectedLayout, así que ya tiene PluginRuntimeProvider. */
 export default function PluginsPage() {
   useDocumentTitle("Marketplace");
   const navigate = useNavigate();
-  const { signOut } = useAuth();
+  const { state: authState, signOut } = useAuth();
   const { state } = useGlobalContext();
 
-  if (state.status === "loading") return <LoadingPage />;
+  if (state.status === "loading" || authState.status === "initializing") return <LoadingPage />;
+  const isDev = authState.status === "authenticated" ? authState.user.isDev === true : false;
 
   return (
     <>
@@ -32,6 +34,7 @@ export default function PluginsPage() {
         ]}
       />
       <MarketplacePage />
+      {isDev && <DevPluginsPanel />}
     </>
   );
 }

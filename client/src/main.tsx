@@ -18,9 +18,13 @@ const LandingPage = lazy(() => import("#components/pages/LandingPage"));
 const LEGACY = ["/login", "/home", "/invitation", "/shared"];
 const { pathname, search } = window.location;
 const isApp = pathname === "/app" || pathname.startsWith("/app/");
+const isDeveloper = pathname === "/developer" || pathname.startsWith("/developer/");
 const isLegacy = LEGACY.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
 const AuthenticatedApp = lazy(() => import("./App"));
+const DeveloperDocsPage = lazy(
+  () => import("#features/markdown/presentation/pages/DeveloperDocsPage")
+);
 
 if (!isApp && isLegacy) {
   window.location.replace(`/app${pathname}${search}`);
@@ -40,10 +44,14 @@ if (!isApp && isLegacy) {
         <Suspense fallback={null}>
           <AuthenticatedApp />
         </Suspense>
+      ) : isDeveloper ? (
+        <Suspense fallback={null}>
+          <DeveloperDocsPage />
+        </Suspense>
       ) : (
-      <Suspense fallback={null}>
-        <LandingPage />
-      </Suspense>
+        <Suspense fallback={null}>
+          <LandingPage />
+        </Suspense>
       )}
     </StrictMode>,
   );

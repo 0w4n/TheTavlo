@@ -49,7 +49,6 @@ export const runtimeRouter = router({
   forPanel: protectedProcedure
     .input(parseScope)
     .query(async ({ ctx, input }): Promise<ResolvedPlugin[]> => {
-      debugger;
       await assertReadable(ctx, input);
       const store = new PluginStore(ctx.db);
       const installed = await store.listInstalled(
@@ -57,13 +56,11 @@ export const runtimeRouter = router({
         input.ownerId,
       );
 
-      if (!installed.length) return [];
-      
-      const releases = await store.getReleases(
-        installed.map((i) => ({ id: i.pluginId, version: i.version })),
-      );
+      const releases = installed.length
+        ? await store.getReleases(installed.map((i) => ({ id: i.pluginId, version: i.version })))
+        : [];
 
-      return installed.flatMap((i, idx) => {
+      const resolved: ResolvedPlugin[] = installed.flatMap((i, idx) => {
         const r = releases[idx];
         if (
           !r ||
@@ -83,9 +80,38 @@ export const runtimeRouter = router({
             permissions: r.manifest.permissions.filter((p: PluginPermission) =>
               i.grantedPermissions.includes(p),
             ),
+            source: "marketplace" as const,
           },
         ];
       });
+
+      // Plugins locales de desarrollo: SOLO para el owner dev autenticado (nunca a invitados/no-dev).
+      const canSeeDevPlugins =
+        ctx.user?.isDev === true &&
+        ctx.user.uid === input.ownerId &&
+        input.ownerAccountType === "users";
+      if (canSeeDevPlugins) {
+        const devPlugins = await store.listDevPlugins(input.ownerId);
+        const marketplaceIds = new Set(resolved.map((p) => p.pluginId));
+        for (const dev of devPlugins) {
+          if (!dev.enabled) continue;
+          if (marketplaceIds.has(dev.pluginId)) {
+            console.warn("[plugins.dev] colisión de id con plugin de marketplace; se omite el dev", { pluginId: dev.pluginId, ownerId: input.ownerId });
+            continue;
+          }
+          resolved.push({
+            pluginId: dev.pluginId,
+            version: dev.manifest.version,
+            manifest: dev.manifest,
+            bundleUrls: [dev.source.url],
+            integrity: "dev",
+            permissions: dev.manifest.permissions ?? [],
+            source: "local-dev",
+          });
+        }
+      }
+
+      return resolved;
     }),
 
   getState: protectedProcedure

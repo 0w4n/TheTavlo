@@ -95,7 +95,7 @@ export default function App() {
 
 export function AuthenticatedApp() {
   const authRepository = useMemo(() => {
-    return new FirebaseAuthRepository(firebaseService.auth);
+    return new FirebaseAuthRepository(firebaseService.auth, firebaseService.firestore);
   }, []);
   const migrationRepository = useMemo(() => new TrpcMigrationRepository(), []);
   const authService = useMemo(() => {

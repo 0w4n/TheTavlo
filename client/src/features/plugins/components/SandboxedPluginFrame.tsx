@@ -16,6 +16,7 @@ interface Props {
   scope: PanelScope;
   readOnly: boolean;
   onToast?: (message: string) => void;
+  onStatusChange?: (status: "loading" | "ready" | "error", error?: string) => void;
 }
 
 type Status = "loading" | "ready" | "error";
@@ -38,6 +39,7 @@ export function SandboxedPluginFrame(props: Props) {
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => { latest.current = props; });
+  useEffect(() => { latest.current.onStatusChange?.(status); }, [status]);
 
   // 1) Descargar + verificar integridad + construir srcdoc
   useEffect(() => {
@@ -47,9 +49,15 @@ export function SandboxedPluginFrame(props: Props) {
     setSrcDoc(null);
     loadVerifiedBundle(plugin)
       .then((html) => { if (!cancelled) setSrcDoc(buildSrcDoc(html)); })
-      .catch((error) => { console.error("[plugins]", plugin.pluginId, error); if (!cancelled) setStatus("error"); });
+      .catch((error) => {
+        console.error("[plugins]", plugin.pluginId, error);
+        if (!cancelled) {
+          setStatus("error");
+          latest.current.onStatusChange?.("error", error instanceof Error ? error.message : String(error));
+        }
+      });
     return () => { cancelled = true; };
-  }, [plugin.pluginId, plugin.version, plugin.integrity, plugin.bundleUrls.join("|"), attempt]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [plugin.pluginId, plugin.version, plugin.integrity, plugin.bundleUrls.join("|"), plugin.source, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 2) Handshake: el plugin envía "hello" (reintenta cada 250 ms); el host responde con "init" + puerto
   useEffect(() => {
@@ -57,7 +65,10 @@ export function SandboxedPluginFrame(props: Props) {
     const iframe = iframeRef.current;
     if (!iframe) return;
     let detach: (() => void) | undefined;
-    const timeout = window.setTimeout(() => setStatus("error"), 8000);
+    const timeout = window.setTimeout(() => {
+      setStatus("error");
+      latest.current.onStatusChange?.("error", "timeout");
+    }, 8000);
 
     const onMessage = (ev: MessageEvent) => {
       // El origen del iframe sandboxed es "null": se autentica por referencia a la ventana.
@@ -86,6 +97,7 @@ export function SandboxedPluginFrame(props: Props) {
       iframe.contentWindow!.postMessage(init, "*", [port2]);
       window.clearTimeout(timeout);
       setStatus("ready");
+      latest.current.onStatusChange?.("ready");
     };
 
     window.addEventListener("message", onMessage);
@@ -120,7 +132,7 @@ export function SandboxedPluginFrame(props: Props) {
       )}
       {srcDoc && (
         <iframe
-          key={`${instanceId}:${plugin.version}:${attempt}`}
+          key={`${instanceId}:${plugin.version}:${plugin.source ?? "marketplace"}:${plugin.bundleUrls.join("|")}:${attempt}`}
           ref={iframeRef}
           title={props.title}
           srcDoc={srcDoc}

@@ -1,0 +1,22 @@
+.dev-plugins { margin-top: 24px; padding: 16px; border: 1px solid var(--color-border, #ddd); border-radius: 12px; background: var(--color-surface, #fff); }
+.dev-plugins__header { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; margin-bottom: 12px; }
+.dev-plugins__header h2 { margin: 0 0 4px; font-size: 1.1rem; }
+.dev-plugins__hint { margin: 0; color: var(--color-text-muted, #666); font-size: 0.9rem; }
+.dev-plugins__form { display: grid; gap: 12px; margin-bottom: 16px; }
+.dev-plugins__field { display: grid; gap: 4px; }
+.dev-plugins__field span { font-size: 0.9rem; font-weight: 600; }
+.dev-plugins__field input, .dev-plugins__field textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--color-border, #ccc); border-radius: 8px; font: inherit; background: var(--color-bg, #fff); color: inherit; }
+.dev-plugins__field textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+.dev-plugins__actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.dev-plugins__btn { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--color-border, #ccc); background: transparent; color: inherit; cursor: pointer; }
+.dev-plugins__btn:disabled { opacity: 0.6; cursor: default; }
+.dev-plugins__btn--primary { background: var(--color-primary, #2f6feb); color: #fff; border-color: transparent; }
+.dev-plugins__btn--danger { border-color: #d66; color: #b33; }
+.dev-plugins__list { display: grid; gap: 12px; }
+.dev-plugins__card { padding: 12px; border: 1px solid var(--color-border, #e2e2e2); border-radius: 10px; }
+.dev-plugins__card-head { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin-bottom: 6px; }
+.dev-plugins__meta { margin: 4px 0; font-size: 0.85rem; color: var(--color-text-muted, #555); word-break: break-word; }
+.dev-plugins__badge { padding: 2px 8px; border-radius: 999px; font-size: 12px; border: 1px solid #ccc; }
+.dev-plugins__badge--ready { color: #1a7f37; border-color: #1a7f37; }
+.dev-plugins__badge--error, .dev-plugins__badge--invalid { color: #b42318; border-color: #b42318; }
+.dev-plugins__badge--draft { color: #666; }

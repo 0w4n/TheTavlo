@@ -26,8 +26,12 @@ export const quotaError = () =>
 // ── Control de acceso en servidor (el bridge del cliente NO es el único control) ──────────────
 /**
  * Comprueba, en CADA llamada y con el `pluginId` derivado del `type` del widget:
- * acceso al panel (viewers solo lectura), widget plugin existente, plugin instalado por el
- * DUEÑO, release `approved` (kill-switch) y permiso ∈ manifest ∩ concedidos.
+ * acceso al panel (viewers solo lectura), widget plugin existente y plugin autorizado.
+ *
+ * Autorización marketplace: instalado por el DUEÑO, release `approved` (kill-switch)
+ * y permiso ∈ manifest ∩ concedidos.
+ * Autorización local-dev: SOLO owner dev autenticado, registro dev habilitado del owner,
+ * widget declarado en manifest y permiso ∈ manifest.permissions.
  */
 export async function assertDbAccess(ctx: any, scope: InstanceInput, permission: Extract<PluginPermission, "db.read" | "db.write">) {
   await assertReadable(ctx, scope, permission === "db.write");
@@ -40,13 +44,31 @@ export async function assertDbAccess(ctx: any, scope: InstanceInput, permission:
   const release = install ? (await store.getReleases([{ id: parsed.pluginId, version: install.version }]))[0] : null;
   const manifest = release?.status === "approved" ? release.manifest : null;
 
-  if (!install || !manifest || !manifest.widgets.some((w) => w.key === parsed.widgetKey)) {
-    throw err("FORBIDDEN", "El plugin no está disponible en este panel.");
+  if (install && manifest && manifest.widgets.some((w) => w.key === parsed.widgetKey)) {
+    if (!manifest.permissions.includes(permission) || !install.grantedPermissions.includes(permission)) {
+      throw err("FORBIDDEN", "El plugin no tiene permiso para esta operación.");
+    }
+    return { pluginId: parsed.pluginId };
   }
-  if (!manifest.permissions.includes(permission) || !install.grantedPermissions.includes(permission)) {
-    throw err("FORBIDDEN", "El plugin no tiene permiso para esta operación.");
+
+  // Fallback local-dev (privado): no se expone a no-owner/no-dev.
+  const canUseDevPlugin =
+    ctx.user?.isDev === true &&
+    ctx.user.uid === scope.ownerId &&
+    scope.ownerAccountType === "users";
+  if (canUseDevPlugin) {
+    const dev = await store.getDevPlugin(scope.ownerId, parsed.pluginId);
+    const devManifest = dev?.enabled ? dev.manifest : null;
+    if (devManifest?.widgets.some((w) => w.key === parsed.widgetKey)) {
+      const granted = devManifest.permissions ?? [];
+      if (!granted.includes(permission)) {
+        throw err("FORBIDDEN", "El plugin no tiene permiso para esta operación.");
+      }
+      return { pluginId: parsed.pluginId };
+    }
   }
-  return { pluginId: parsed.pluginId };
+
+  throw err("FORBIDDEN", "El plugin no está disponible en este panel.");
 }
 
 // ── Datos ───────────────────────────────────────────────────────────────────────────────────

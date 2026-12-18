@@ -32,6 +32,7 @@ const fakeUser: User = {
   displayName: "A",
   photoURL: null,
   createdAt: new Date(),
+  isDev: false,
 };
 
 function makeArgs(splat: string | undefined): LoaderFunctionArgs {
