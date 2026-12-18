@@ -5,7 +5,7 @@ import { TrpcMigrationRepository } from '#core/auth/infrastructure/migrationRepo
 import { AuthProvider } from '#core/auth/presentation/context/authContext';
 import useAuth from '#core/auth/presentation/hooks/useAuth';
 import LoadingPage from '#components/pages/LoadingPage';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { ThemeProvider } from '#shared/themes/presentation/context/themeContext';
 import { FirebaseThemeRepository } from '#shared/themes/infrastructure/themeRepository.firebase';
@@ -183,54 +183,53 @@ function AuthenticatedLayout({ user }: { user: User }) {
 
 function ProviderApp() {
   const globalContext = useGlobalContext();
+  const globalContextRef = useRef(globalContext);
+  globalContextRef.current = globalContext;
+
+  const panelScopeKey =
+    globalContext.state.status === 'ready'
+      ? `${globalContext.state.state.panel.ownerAccountType ?? ''}:${globalContext.state.state.panel.ownerId ?? ''}:${globalContext.state.state.panel.panelId}:${globalContext.state.state.user.userId}`
+      : '';
+  const getContext = () => globalContextRef.current;
 
   const widgetService = useMemo(() => {
-    const widgetRepository = new FirebaseWidgetRepository(
-      firebaseService.firestore,
-      () => globalContext
-    );
+    const widgetRepository = new FirebaseWidgetRepository(firebaseService.firestore, getContext);
     return new WidgetService(widgetRepository);
-  }, [globalContext]);
+  }, [panelScopeKey]);
 
   const invitationService = useMemo(() => {
     const invitationRepository = new FirebaseInvitationRepository(
       firebaseService.firestore,
-      () => globalContext
+      getContext,
     );
     return new InvitationService(invitationRepository);
-  }, [globalContext]);
+  }, [panelScopeKey]);
 
   const eventService = useMemo(() => {
-    const eventRepository = new FirebaseEventRepository(
-      firebaseService.firestore,
-      () => globalContext
-    );
+    const eventRepository = new FirebaseEventRepository(firebaseService.firestore, getContext);
     return new EventsService(eventRepository);
-  }, [globalContext]);
+  }, [panelScopeKey]);
 
   const taskService = useMemo(() => {
-    const taskRepository = new FirebaseTaskRepository(
-      firebaseService.firestore,
-      () => globalContext
-    );
+    const taskRepository = new FirebaseTaskRepository(firebaseService.firestore, getContext);
     return new TasksService(taskRepository);
-  }, [globalContext]);
+  }, [panelScopeKey]);
 
   const dirtyNoteService = useMemo(() => {
     const dirtyNoteRepository = new FirebaseDirtyNoteRepository(
       firebaseService.firestore,
-      () => globalContext
+      getContext,
     );
     return new DirtyNoteService(dirtyNoteRepository);
-  }, [globalContext]);
+  }, [panelScopeKey]);
 
-    const scheduleService = useMemo(() => {
+  const scheduleService = useMemo(() => {
     const scheduleRepository = new FirebaseScheduleRepository(
       firebaseService.firestore,
-      () => globalContext
+      getContext,
     );
     return new ScheduleService(scheduleRepository);
-  }, [globalContext]);
+  }, [panelScopeKey]);
 
   if (
     globalContext.state.status === 'loading' ||

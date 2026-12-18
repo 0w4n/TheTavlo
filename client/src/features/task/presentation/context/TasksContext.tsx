@@ -11,6 +11,7 @@ import {
   useReducer,
   useCallback,
   useEffect,
+  useMemo,
   type PropsWithChildren,
 } from "react";
 import {
@@ -82,7 +83,6 @@ export function TasksProvider({ children, tasksService }: TasksProviderProps) {
           result = await tasksService.createAnyTask(element);
         } else {
           result = err(unexpectedErr("Tipo de tarea desconocido"));
-          result = err(unexpectedErr("Tipo de tarea desconocido"));
         }
 
         if (isErr(result)) {
@@ -90,8 +90,7 @@ export function TasksProvider({ children, tasksService }: TasksProviderProps) {
           throw result;
         }
 
-        // Optimistic: onSnapshot también lo reflejará
-        dispatch({ type: "CREATE_TASK_SUCCESS", payload: result.value });
+        // Source of truth is the real-time subscription (onSnapshot).
       }
     },
     [tasksService],
@@ -144,18 +143,19 @@ export function TasksProvider({ children, tasksService }: TasksProviderProps) {
     dispatch({ type: "CLEAR_ERROR" });
   }, []);
 
-  const value: TasksContextValue = {
-    state,
-    fetchTasks,
-    createTask,
-    updateTask,
-    completeTask,
-    deleteTask,
-    selectTask,
-    clearError,
-  };
-
-  return (
-    <TasksContext.Provider value={value}>{children}</TasksContext.Provider>
+  const value = useMemo<TasksContextValue>(
+    () => ({
+      state,
+      fetchTasks,
+      createTask,
+      updateTask,
+      completeTask,
+      deleteTask,
+      selectTask,
+      clearError,
+    }),
+    [state, fetchTasks, createTask, updateTask, completeTask, deleteTask, selectTask, clearError],
   );
+
+  return <TasksContext.Provider value={value}>{children}</TasksContext.Provider>;
 }

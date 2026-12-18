@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useLoaderData, useNavigate } from 'react-router-dom';
 import type { Panel } from '#features/panels/domain/panel.entity';
 import type { PanelLoaderData } from '#core/routing/loaders/panel.loader';
@@ -226,64 +226,65 @@ function PanelHeader({
 
   // Mismo header que Home: modo edición + avatar con dropdown. Las opciones
   // de compartir viven dentro de ese dropdown, antes de Marketplace/Ajustes.
-  const actions = [
-    ...(leftAction
-      ? [{ type: 'children' as const, children: leftAction }]
-      : []),
-    buildUserMenuAction({
-      userId,
-      onSignOut,
-      extraOptions: canShare
-        ? [
-            {
-              icon: 'IconMail',
-              label: 'Invitar por correo',
-              portalModal: true as const,
-              render: (onClose: () => void) => (
-                <AddShared type="private" onClose={onClose} />
-              ),
-            },
-            {
-              icon: 'IconLink',
-              label: 'Copiar enlace público',
-              portalModal: true as const,
-              render: (onClose: () => void) => (
-                <AddShared type="public" onClose={onClose} />
-              ),
-            },
-            {
-              icon: 'file-text',
-              label: 'Docs',
-              onClick: () => {
-                window.location.assign(`${URL}/docs`);
+  const actions = useMemo(
+    () => [
+      ...(leftAction ? [{ type: 'children' as const, children: leftAction }] : []),
+      buildUserMenuAction({
+        userId,
+        onSignOut,
+        extraOptions: canShare
+          ? [
+              {
+                icon: 'IconMail',
+                label: 'Invitar por correo',
+                portalModal: true as const,
+                render: (onClose: () => void) => (
+                  <AddShared type="private" onClose={onClose} />
+                ),
               },
-            },
-            {
-              icon: 'help-circle',
-              label: 'Help',
-              onClick: () => {
-                window.location.assign(`${URL}/help`);
+              {
+                icon: 'IconLink',
+                label: 'Copiar enlace público',
+                portalModal: true as const,
+                render: (onClose: () => void) => (
+                  <AddShared type="public" onClose={onClose} />
+                ),
               },
-            },
-          ]
-        : [
-            {
-              icon: 'file-text',
-              label: 'Docs',
-              onClick: () => {
-                window.location.assign(`${URL}/docs`);
+              {
+                icon: 'file-text',
+                label: 'Docs',
+                onClick: () => {
+                  window.location.assign(`${URL}/docs`);
+                },
               },
-            },
-            {
-              icon: 'help-circle',
-              label: 'Help',
-              onClick: () => {
-                window.location.assign(`${URL}/help`);
+              {
+                icon: 'help-circle',
+                label: 'Help',
+                onClick: () => {
+                  window.location.assign(`${URL}/help`);
+                },
               },
-            },
-          ],
-    }),
-  ];
+            ]
+          : [
+              {
+                icon: 'file-text',
+                label: 'Docs',
+                onClick: () => {
+                  window.location.assign(`${URL}/docs`);
+                },
+              },
+              {
+                icon: 'help-circle',
+                label: 'Help',
+                onClick: () => {
+                  window.location.assign(`${URL}/help`);
+                },
+              },
+            ],
+      }),
+    ],
+    [leftAction, userId, onSignOut, canShare],
+  );
 
   return (
     <Header

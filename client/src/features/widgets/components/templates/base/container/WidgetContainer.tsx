@@ -35,23 +35,28 @@ export default function WidgetContainer({
   const panelRole = usePanelRole();
   const canManage = panelRole === "owner" || panelRole === "editor";
 
+  const { removeWidget } = useWidgets();
+  const handleRemoving = async () => {
+    removeWidget(widget.id);
+  };
+
   const actionTrigers = {
     iconTrigger: "IconDotsVertical",
     options: [
       {
         label: "Card",
         icon: "IconGrid",
-        onClick: () => console.log("Opción 2 seleccionada"),
+        onClick: () => {},
       },
       {
         label: "List",
         icon: "IconList",
-        onClick: () => console.log("Opción 2 seleccionada"),
+        onClick: () => {},
       },
       {
         label: "Bloquear",
         icon: "IconPin",
-        onClick: () => console.log("Opción 3 seleccionada"),
+        onClick: () => {},
       },
       ...(canManage
         ? [
@@ -59,7 +64,7 @@ export default function WidgetContainer({
               label: "Eliminar",
               icon: "IconTrash",
               danger: true,
-              onClick: () => console.log("Opción 4 seleccionada"),
+              onClick: () => {},
               render: (onClose: () => void) => (
                 <DelWidget onDelete={handleRemoving} onClose={onClose} />
               ),
@@ -70,58 +75,48 @@ export default function WidgetContainer({
       {
         label: "Ver archivados",
         icon: "IconArchive",
-        onClick: () => console.log("Opción 5 seleccionada"),
+        onClick: () => {},
       },
       {
         label: "Selección múltiple",
         icon: "IconSquareRoundedCheck",
-        onClick: () => setMultiSelection(!multiSelection),
+        onClick: () => setMultiSelection((prev) => !prev),
       },
     ],
   };
 
   const contentRef = useRef<HTMLDivElement>(null);
 
-  // 🔹 Detectar overflow y aplicar clase
+  // 🔹 Detectar overflow y aplicar clase (only when content is rendered)
   useEffect(() => {
+    if (editMode) return;
     const el = contentRef.current;
     if (!el) return;
 
+    let raf = 0;
     const update = () => {
-      const hasOverflow = el.scrollHeight > el.clientHeight;
-      el.classList.toggle("widget__content-scroll", hasOverflow);
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const hasOverflow = el.scrollHeight > el.clientHeight;
+        el.classList.toggle("widget__content-scroll", hasOverflow);
+      });
     };
 
-    // Inicial
     update();
 
-    // Resize del contenedor
     const resizeObserver = new ResizeObserver(update);
     resizeObserver.observe(el);
 
-    // Cambios en el DOM interno
+    // DOM changes inside the widget can affect overflow.
     const mutationObserver = new MutationObserver(update);
-    mutationObserver.observe(el, {
-      childList: true,
-      subtree: true,
-      characterData: true,
-    });
-
-    // Resize de ventana (por si cambia layout global)
-    window.addEventListener("resize", update);
+    mutationObserver.observe(el, { childList: true, subtree: true });
 
     return () => {
+      cancelAnimationFrame(raf);
       resizeObserver.disconnect();
       mutationObserver.disconnect();
-      window.removeEventListener("resize", update);
     };
-  }, []);
-
-  const { removeWidget } = useWidgets();
-
-  const handleRemoving = async () => {
-    removeWidget(widget.id);
-  };
+  }, [editMode]);
 
   // La acción rápida ("+") solo existe para los widgets que la declaran en
   // su propio `*.widget.meta.ts` (hoy: task-list, panels-list). Antes esto

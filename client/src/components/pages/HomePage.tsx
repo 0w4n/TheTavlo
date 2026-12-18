@@ -1,7 +1,7 @@
 import { Header } from '#components/organisms/header';
 import useWidgets from '#features/widgets/presentation/hooks/useWidgets';
 import { Dashboard } from '#components/organisms/dashboard/dashboard';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { EditModeButton } from '#components/molecules/toolbar/toolBar';
 import useAuth from '#core/auth/presentation/hooks/useAuth';
@@ -127,41 +127,41 @@ function HomePageComponent() {
   //   }
   // }
 
+  const actions = useMemo(
+    () => [
+      {
+        type: 'children' as const,
+        children: (
+          <EditModeButton editMode={widgetsState.editMode} onToggle={toggleEditMode} />
+        ),
+      },
+      buildUserMenuAction({
+        userId: state.state.user.userId,
+        onSignOut: signOut,
+        extraOptions: [
+          {
+            icon: 'file-text',
+            label: 'Docs',
+            onClick: () => {
+              window.location.assign(`${URL}/docs`);
+            },
+          },
+          {
+            icon: 'help-circle',
+            label: 'Help',
+            onClick: () => {
+              window.location.assign(`${URL}/help`);
+            },
+          },
+        ],
+      }),
+    ],
+    [widgetsState.editMode, toggleEditMode, state.state.user.userId, signOut],
+  );
+
   return (
     <>
-      <Header
-        actions={[
-          {
-            type: 'children',
-            children: (
-              <EditModeButton
-                editMode={widgetsState.editMode}
-                onToggle={toggleEditMode}
-              />
-            ),
-          },
-          buildUserMenuAction({
-            userId: state.state.user.userId,
-            onSignOut: signOut,
-            extraOptions: [
-              {
-                icon: 'file-text',
-                label: 'Docs',
-                onClick: () => {
-                  window.location.assign(`${URL}/docs`);
-                },
-              },
-              {
-                icon: 'help-circle',
-                label: 'Help',
-                onClick: () => {
-                  window.location.assign(`${URL}/help`);
-                },
-              },
-            ],
-          }),
-        ]}
-      />
+      <Header actions={actions} />
       {/* <PluginRuntimeProvider scope={{ ownerId, ownerAccountType, panelId }} readOnly={role === "viewer"} onToast={showToast}> */}
       {/* Solo si Home no tiene paneles hijos (y ya terminó de cargarlos).
           Primario → modal de Plantillas · secundario → modal de Widgets. */}

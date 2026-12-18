@@ -20,41 +20,29 @@ type Props = {
 
 export function Dashboard({ widgetState }: Props) {
   const widgets = widgetState.widgets;
+  const editMode = widgetState.editMode;
   const { width, containerRef, mounted } = useContainerWidth();
-
-  const [isEditable, _setIsEditable] = useState<boolean>(false);
-  const [_tempLayouts, setTempLayouts] = useState<any>(null);
   const [breakpoint, setBreakpoint] = useState<string>('lg');
-  
-  const [layouts, setLayouts] = useState<Record<string, LayoutItem[]>>({
-    [breakpoint]: widgets.map((value) => ({
-      i: value.id,
-      ...value.layout[breakpoint],
-    }))
-  });
 
-  // Memorizamos los hijos correctamente usando map sobre el array de widgets
-  const children = useMemo(() => {
-    const layouts = {[breakpoint]: widgets.map((value) => ({
+  const layouts = useMemo<Record<string, LayoutItem[]>>(() => {
+    const items = widgets.map((value) => ({
       i: value.id,
-      ...value.layout[breakpoint],
-    }))};
-    setLayouts(layouts);
-    return widgets.map((item) => (
-      <div key={item.id}>
-        <WidgetErrorBoundary>
-          <WidgetContainer
-            type={item.type}
-            widget={item}
-            editMode={isEditable}
-          />
-        </WidgetErrorBoundary>
-      </div>
-    ));
-  }, [widgets, isEditable]); // Se vuelve a recalcular si cambian los widgets o el modo edición
+      ...(value.layout?.[breakpoint] ?? { x: 0, y: 0, w: 2, h: 2 }),
+    }));
+    return { [breakpoint]: items };
+  }, [widgets, breakpoint]);
 
-  console.log("Layouts: ", layouts)
-  console.log("Children: ", children);
+  const children = useMemo(
+    () =>
+      widgets.map((item) => (
+        <div key={item.id}>
+          <WidgetErrorBoundary>
+            <WidgetContainer type={item.type} widget={item} editMode={editMode} />
+          </WidgetErrorBoundary>
+        </div>
+      )),
+    [widgets, editMode],
+  );
 
   return (
     <div ref={containerRef}>
@@ -67,13 +55,10 @@ export function Dashboard({ widgetState }: Props) {
           width={width}
           rowHeight={135}
           maxRows={5}
-          dragConfig={{ enabled: isEditable }}
-          resizeConfig={{ enabled: isEditable, handles: ['se'] }}
+          dragConfig={{ enabled: editMode }}
+          resizeConfig={{ enabled: editMode, handles: ['se'] }}
           onBreakpointChange={(newBreakpoint) => {
             setBreakpoint(newBreakpoint);
-          }}
-          onLayoutChange={(_currentLayout, allLayouts) => {
-            setTempLayouts(allLayouts);
           }}
           compactor={fastHorizontalCompactor}
         >
