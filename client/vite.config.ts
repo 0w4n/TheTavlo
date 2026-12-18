@@ -71,6 +71,8 @@ export default defineConfig({
                         "react-resizable",
                         "react-draggable",
                     ],
+                    // Used by markdown/dirty-note rendering paths (kept out of the main app shell).
+                    markdown: ["marked", "dompurify"],
                 },
             },
         },

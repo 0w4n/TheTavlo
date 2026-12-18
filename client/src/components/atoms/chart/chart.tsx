@@ -1,7 +1,36 @@
 import React, { useEffect, useRef } from "react";
-import * as d3 from "d3";
+import {
+  area as d3Area,
+  arc as d3Arc,
+  axisBottom,
+  axisLeft,
+  curveMonotoneX,
+  line as d3Line,
+  max as d3Max,
+  pie as d3Pie,
+  scaleBand,
+  scaleLinear,
+  schemeCategory10,
+  select,
+} from "d3";
 import type { ChartProps } from "./chart.types";
 import "./chart.css";
+
+// Local namespace keeps call sites stable while avoiding `import * as d3`.
+const d3 = {
+  area: d3Area,
+  arc: d3Arc,
+  axisBottom,
+  axisLeft,
+  curveMonotoneX,
+  line: d3Line,
+  max: d3Max,
+  pie: d3Pie,
+  scaleBand,
+  scaleLinear,
+  schemeCategory10,
+  select,
+};
 
 /**
  * Chart component using D3.js
@@ -39,7 +68,7 @@ export const Chart: React.FC<ChartProps> = ({
     if (!svgRef.current || !data || data.length === 0) return;
 
     // Clear previous chart
-    d3.select(svgRef.current).selectAll("*").remove();
+    select(svgRef.current).selectAll("*").remove();
 
     const container = containerRef.current;
     if (!container) return;
@@ -48,8 +77,7 @@ export const Chart: React.FC<ChartProps> = ({
     const width = container.offsetWidth - margin.left - margin.right;
     const height = container.offsetHeight - margin.top - margin.bottom;
 
-    const svg = d3
-      .select(svgRef.current)
+    const svg = select(svgRef.current)
       .attr("width", width + margin.left + margin.right)
       .attr("height", height + margin.top + margin.bottom)
       .append("g")
@@ -161,7 +189,7 @@ function renderLineChart(
 
   const y = d3
     .scaleLinear()
-    .domain([0, d3.max(data, (d) => d.value) || 100])
+    .domain([0, d3Max(data, (d) => d.value) || 100])
     .nice()
     .range([height, 0]);
 
@@ -183,16 +211,16 @@ function renderLineChart(
     .append("g")
     .attr("class", "chart__axis")
     .attr("transform", `translate(0,${height})`)
-    .call(d3.axisBottom(x));
+    .call(axisBottom(x));
 
-  svg.append("g").attr("class", "chart__axis").call(d3.axisLeft(y));
+  svg.append("g").attr("class", "chart__axis").call(axisLeft(y));
 
   // // Line
   // const line = d3
   //   .line()
   //   .x((d: any) => (x(d.label) || 0) + x.bandwidth() / 2)
   //   .y((d: any) => y(d.value))
-  //   .curve(d3.curveMonotoneX);
+  //   .curve(curveMonotoneX);
 
   // const path = svg
   //   .append("path")
@@ -255,7 +283,7 @@ function renderBarChart(
 
   const y = d3
     .scaleLinear()
-    .domain([0, d3.max(data, (d) => d.value) || 100])
+    .domain([0, d3Max(data, (d) => d.value) || 100])
     .nice()
     .range([height, 0]);
 
@@ -275,9 +303,9 @@ function renderBarChart(
     .append("g")
     .attr("class", "chart__axis")
     .attr("transform", `translate(0,${height})`)
-    .call(d3.axisBottom(x));
+    .call(axisBottom(x));
 
-  svg.append("g").attr("class", "chart__axis").call(d3.axisLeft(y));
+  svg.append("g").attr("class", "chart__axis").call(axisLeft(y));
 
   svg
     .selectAll(".chart__bar")
@@ -320,7 +348,7 @@ function renderPieChart(
     .append("g")
     .attr("transform", `translate(${width / 2},${height / 2})`);
 
-  const pie = d3.pie().value((d: any) => d.value);
+  const pie = d3Pie().value((d: any) => d.value);
   const arc: any = d3
     .arc()
     .innerRadius(0)
@@ -348,7 +376,7 @@ function renderPieChart(
     .attr("d", arc)
     .attr(
       "fill",
-      (d: any, i: number) => d.data.color || d3.schemeCategory10[i]
+      (d: any, i: number) => d.data.color || schemeCategory10[i]
     );
 
   if (showLabels) {
@@ -380,7 +408,7 @@ function renderAreaChart(
 
   const y = d3
     .scaleLinear()
-    .domain([0, d3.max(data, (d) => d.value) || 100])
+    .domain([0, d3Max(data, (d) => d.value) || 100])
     .nice()
     .range([height, 0]);
 
@@ -400,16 +428,16 @@ function renderAreaChart(
     .append("g")
     .attr("class", "chart__axis")
     .attr("transform", `translate(0,${height})`)
-    .call(d3.axisBottom(x));
+    .call(axisBottom(x));
 
-  svg.append("g").attr("class", "chart__axis").call(d3.axisLeft(y));
+  svg.append("g").attr("class", "chart__axis").call(axisLeft(y));
 
   const area = d3
     .area()
     .x((d: any) => (x(d.label) || 0) + x.bandwidth() / 2)
     .y0(height)
     .y1((d: any) => y(d.value))
-    .curve(d3.curveMonotoneX);
+    .curve(curveMonotoneX);
 
   svg
     .append("path")
@@ -423,7 +451,7 @@ function renderAreaChart(
     .line()
     .x((d: any) => (x(d.label) || 0) + x.bandwidth() / 2)
     .y((d: any) => y(d.value))
-    .curve(d3.curveMonotoneX);
+    .curve(curveMonotoneX);
 
   svg
     .append("path")
