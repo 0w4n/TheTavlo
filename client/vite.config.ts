@@ -1,5 +1,6 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { visualizer } from "rollup-plugin-visualizer";
 // import { VitePWA } from "vite-plugin-pwa";
 import path from "path";
 // https://vite.dev/config/
@@ -12,6 +13,16 @@ export default defineConfig({
     },
     plugins: [
         react(),
+        // Parity instrumentation: keep config identical across baseline/migrated branches.
+        // Emits a static HTML treemap report (no auto-open) with gzip/brotli sizes for
+        // apples-to-apples bundle analysis without changing bundling semantics.
+        visualizer({
+            filename: "dist/bundle-stats.html",
+            template: "treemap",
+            gzipSize: true,
+            brotliSize: true,
+            open: false,
+        }),
         // VitePWA({
         //   registerType: "autoUpdate",
         //   includeAssets: ["favicon.svg", "robots.txt", "icons/*"],
