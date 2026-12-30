@@ -3,7 +3,6 @@ import {
   getDocs,
   query,
   Timestamp,
-  where,
   type Firestore,
   addDoc,
   doc,
@@ -66,17 +65,9 @@ export class FirebaseEventRepository implements EventRepository {
     return { ...payload, id: docRef.id };
   }
 
-  // ⚠️ Sin cambios de comportamiento: sigue devolviendo solo exámenes
-  // futuros, no "todos los eventos" (bug preexistente ya reportado en la
-  // auditoría — no se toca en este cambio, que es solo mappers -> withConverter).
+  // Returns all panel events. UI is responsible for any type/time filtering.
   async findAll(): Promise<AnyEvent[]> {
-    const q = query(
-      this.collectionRef(),
-      where("type", "==", "exam"),
-      where("makeAt", ">", Timestamp.now()),
-    );
-
-    const querySnapshot = await getDocs(q);
+    const querySnapshot = await getDocs(query(this.collectionRef()));
     return querySnapshot.docs.map((doc) => doc.data());
   }
 

@@ -142,6 +142,9 @@ function serializeSharedUser(
   };
 }
 
+const canManageSharingCache = new Map<string, { role?: string; expiresAt: number }>();
+const CAN_MANAGE_SHARING_TTL_MS = 30_000;
+
 /**
  * Solo el dueño del panel, o alguien ya aceptado como EDITOR en
  * `sharedPanelIndex`, puede crear/gestionar invitaciones de ese panel.
@@ -155,8 +158,21 @@ async function assertCanManageSharing(params: {
   const { callerUid, ownerId, panelId } = params;
   if (callerUid === ownerId) return;
 
-  const idxSnap = await adminDb.doc(`sharedPanelIndex/${callerUid}/panels/${panelId}`).get();
-  const role = idxSnap.exists ? (idxSnap.data()?.role as string | undefined) : undefined;
+  const cacheKey = `${callerUid}:${panelId}`;
+  const cached = canManageSharingCache.get(cacheKey);
+  let role: string | undefined;
+
+  if (cached && cached.expiresAt > Date.now()) {
+    role = cached.role;
+  } else {
+    const idxSnap = await adminDb.doc(`sharedPanelIndex/${callerUid}/panels/${panelId}`).get();
+    role = idxSnap.exists ? (idxSnap.data()?.role as string | undefined) : undefined;
+    if (role === "editor") {
+      canManageSharingCache.set(cacheKey, { role, expiresAt: Date.now() + CAN_MANAGE_SHARING_TTL_MS });
+    } else {
+      canManageSharingCache.delete(cacheKey);
+    }
+  }
 
   if (role !== "editor") {
     throw new TRPCError({

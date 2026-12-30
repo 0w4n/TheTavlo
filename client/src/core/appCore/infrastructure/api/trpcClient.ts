@@ -1,22 +1,26 @@
 import { firebaseService } from "#core/appCore/infrastructure/firebase/firebaseConfig";
 
+const trpcDebug = import.meta.env.DEV;
+
 export function resolveApiBaseUrl(env: Record<string, string | undefined> = import.meta.env): string {
   const candidate = env.CLIENT_API_BASE_URL ?? env.CLIENT_BACKEND_URI;
-  
-  console.log("Raw env candidates:", {
-    CLIENT_API_BASE_URL: env.CLIENT_API_BASE_URL,
-    CLIENT_BACKEND_URI: env.CLIENT_BACKEND_URI,
-  });
-  
+
+  if (trpcDebug) {
+    console.debug("Raw env candidates:", {
+      CLIENT_API_BASE_URL: env.CLIENT_API_BASE_URL,
+      CLIENT_BACKEND_URI: env.CLIENT_BACKEND_URI,
+    });
+  }
+
   if (!candidate) {
-    console.warn("⚠️ No API base URL found in environment variables! Falling back to localhost.");
+    if (trpcDebug) console.warn("⚠️ No API base URL found in environment variables! Falling back to localhost.");
     return "http://localhost:3080";
   }
-  
+
   const value = String(candidate).trim().replace(/\/+$/, "");
-  
+
   if (/^https?:\/\//i.test(value)) {
-    console.log("ApiBaseUrl: ", value);
+    if (trpcDebug) console.debug("ApiBaseUrl:", value);
     return value;
   }
 
@@ -87,12 +91,11 @@ export async function trpcQuery<T>(path: string, input: unknown): Promise<T> {
   const url = `${API_BASE_URL}/api/trpc/${path}?input=${encodeURIComponent(JSON.stringify(input))}`;
   for (const forceRefresh of [false, true]) {
     const headers = await authHeaders(forceRefresh);
-    console.log("Fetching tRPC query:", url, "with headers:", headers);
+    if (trpcDebug) console.debug("Fetching tRPC query:", url);
     let res: Response;
     try {
-      console.log("Sending request to:", url, "with headers:", headers);
       res = await fetch(url, { headers });
-      console.log("Received response:", res);
+      if (trpcDebug) console.debug("Received tRPC response:", path, res.status);
     } catch {
       throw new TRPCRequestError("No se pudo contactar al servidor.", 0);
     }

@@ -2,9 +2,10 @@ import { initTRPC, TRPCError } from "@trpc/server";
 import type { Context } from "./context.js";
 
 const t = initTRPC.context<Context>().create();
+const trpcDebug = process.env.TRPC_DEBUG === "true" || process.env.NODE_ENV !== "production";
 
 const loggerMiddleware = t.middleware(async ({ path, type, next }) => {
-  console.debug(`🚀 Petición entrante: [${type}] -> ${path}`); // <-- Verás esto siempre
+  if (trpcDebug) console.debug(`🚀 Petición entrante: [${type}] -> ${path}`);
   return next();
 });
 
@@ -19,9 +20,11 @@ export const publicProcedure = procedure;
 /** Exige sesión válida. Dentro del procedure, `ctx.user` ya no es nullable. */
 export const protectedProcedure = procedure.use(({ ctx, next }) => {
   if (!ctx.user) {
-    console.error("🚫 Petición rechazada: UNAUTHORIZED (no hay sesión)");
+    if (trpcDebug) console.error("🚫 Petición rechazada: UNAUTHORIZED (no hay sesión)");
     throw new TRPCError({ code: "UNAUTHORIZED", message: "Necesitas iniciar sesión." });
   }
-  console.debug("✅ Petición autorizada: userId =", ctx.user.uid, "email =", ctx.user.email);
+  if (trpcDebug) {
+    console.debug("✅ Petición autorizada: userId =", ctx.user.uid, "email =", ctx.user.email);
+  }
   return next({ ctx: { ...ctx, user: ctx.user } });
 });

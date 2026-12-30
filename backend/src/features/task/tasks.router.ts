@@ -25,12 +25,38 @@ function serialize(value: unknown): unknown {
   return value;
 }
 
+const accessCache = new Map<string, { status?: string; role?: string; expiresAt: number }>();
+const ACCESS_CACHE_TTL_MS = 30_000;
+
 async function assertAccess(ctx: any, scope: { ownerId: string; panelId: string }, write = false) {
   if (ctx.user.uid === scope.ownerId) return;
-  const index = await ctx.db.doc(`sharedPanelIndex/${ctx.user.uid}/panels/${scope.panelId}`).get();
-  const data = index.exists ? index.data() : undefined;
-  if (!data || !["accepted", "active"].includes(data.status)) throw new TRPCError({ code: "FORBIDDEN", message: "No tienes acceso a este panel." });
-  if (write && data.role !== "editor") throw new TRPCError({ code: "FORBIDDEN", message: "Solo el dueño o un editor pueden modificar tareas." });
+
+  const cacheKey = `${ctx.user.uid}:${scope.panelId}`;
+  const cached = accessCache.get(cacheKey);
+  let data: { status?: string; role?: string } | undefined;
+
+  if (cached && cached.expiresAt > Date.now()) {
+    data = { status: cached.status, role: cached.role };
+  } else {
+    const index = await ctx.db.doc(`sharedPanelIndex/${ctx.user.uid}/panels/${scope.panelId}`).get();
+    data = index.exists ? (index.data() as { status?: string; role?: string } | undefined) : undefined;
+    if (data && ["accepted", "active"].includes(data.status ?? "")) {
+      accessCache.set(cacheKey, {
+        status: data.status,
+        role: data.role,
+        expiresAt: Date.now() + ACCESS_CACHE_TTL_MS,
+      });
+    } else {
+      accessCache.delete(cacheKey);
+    }
+  }
+
+  if (!data || !["accepted", "active"].includes(data.status ?? "")) {
+    throw new TRPCError({ code: "FORBIDDEN", message: "No tienes acceso a este panel." });
+  }
+  if (write && data.role !== "editor") {
+    throw new TRPCError({ code: "FORBIDDEN", message: "Solo el dueño o un editor pueden modificar tareas." });
+  }
 }
 
 function collection(ctx: any, scope: { ownerAccountType: AccountType; ownerId: string; panelId: string }) {

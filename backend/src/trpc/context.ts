@@ -17,11 +17,21 @@ export interface Context {
   appCheckToken: string | null;
 }
 
+const IS_DEV_CACHE_TTL_MS = 5 * 60 * 1000;
+const isDevCache = new Map<string, { value: boolean; expiresAt: number }>();
+
 async function readIsDev(db: Firestore, uid: string): Promise<boolean> {
+  const cached = isDevCache.get(uid);
+  if (cached && cached.expiresAt > Date.now()) return cached.value;
+
   return db
     .doc(`users/${uid}`)
     .get()
-    .then((snap) => (snap.exists ? snap.data()?.isDev === true : false))
+    .then((snap) => {
+      const value = snap.exists ? snap.data()?.isDev === true : false;
+      isDevCache.set(uid, { value, expiresAt: Date.now() + IS_DEV_CACHE_TTL_MS });
+      return value;
+    })
     .catch((error) => {
       console.error("[auth] no se pudo leer el perfil de usuario; isDev=false", { uid, error });
       return false;
@@ -57,7 +67,7 @@ export async function createContext({ req }: CreateExpressContextOptions): Promi
   } catch (error) {
     const verificationError = error as { code?: string; message?: string };
     console.error("EXACT FIREBASE TOKEN VERIFICATION ERROR:", error, " as: ", verificationError);
-    throw error;
-    // return { user: null, db: adminDb, appCheckToken: req.headers["x-firebase-appcheck"] as string | null };
+    // Preserve authz: invalid token => unauthenticated context; protectedProcedure rejects.
+    return { user: null, db: adminDb, appCheckToken: req.headers["x-firebase-appcheck"] as string | null };
   }
 }

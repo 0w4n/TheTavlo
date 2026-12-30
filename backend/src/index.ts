@@ -37,29 +37,40 @@ app.use(
   createExpressMiddleware({
     router: appRouter,
     createContext,
-    onError: ({error, path, type}) => { console.error(`ERROR: ${error} on ${path}, with type ${type}`)}
+    onError: ({ error, path, type }) => {
+      console.error(`ERROR: ${error} on ${path}, with type ${type}`);
+    },
   }),
 );
 
-app.use((req, res) => {
-  res.sendFile(path.join(__dirname, 'index.html'));
+app.get("/robots.txt", (_req, res) => {
+  res.type("text/plain");
+  res.sendFile(path.join(__dirname, "robots.txt"));
 });
 
-app.get("/robots.txt", (req, res) => {
-  res.sendFile(path.join(__dirname, 'robots.txt'));
-})
+app.get("/sitemap.xml", (_req, res) => {
+  res.type("application/xml");
+  res.sendFile(path.join(__dirname, "sitemap.xml"));
+});
 
-app.get("/sitemap.xml", (req, res) => {
-  res.sendFile(path.join(__dirname, 'sitemap.xml'));
-})
+app.get("/privacidad", (_req, res) => {
+  res.type("html");
+  res.sendFile(path.join(__dirname, "legal/privacidad.html"));
+});
 
-app.get("/privacidad", (req, res) => {
-  res.sendFile(path.join(__dirname,'legal/privacidad.html'));
-})
+app.get("/terminos", (_req, res) => {
+  res.type("html");
+  res.sendFile(path.join(__dirname, "legal/terminos.html"));
+});
 
-app.get("/terminos", (req, res) => {
-  res.sendFile(path.join(__dirname,'legal/terminos.html'));
-})
+// SPA fallback (after API/static routes). GET/HEAD only to avoid masking API errors.
+app.get(/^\/(?!api(?:\/|$)).*/, (_req, res) => {
+  res.sendFile(path.join(__dirname, "index.html"));
+});
+
+app.use((_req, res) => {
+  res.status(404).json({ error: "Not found" });
+});
 
 // export default serverless(app);
 

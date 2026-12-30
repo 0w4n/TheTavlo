@@ -5,6 +5,11 @@ import path from "path";
 // https://vite.dev/config/
 export default defineConfig({
     envPrefix: "CLIENT_",
+    server: {
+        fs: {
+            allow: [".."],
+        },
+    },
     plugins: [
         react(),
         // VitePWA({

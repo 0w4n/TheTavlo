@@ -7,6 +7,8 @@ import { doc, getDoc } from "firebase/firestore";
 import type { GoogleUser, GuestUser, User } from "#core/auth/domain/user.entity";
 import { firebaseService } from "#core/appCore/infrastructure/firebase/firebaseConfig";
 
+const isDevCache = new Map<string, boolean>();
+
 /**
  * Mismo mapeo que `FirebaseAuthRepository.mapFirebaseUser`, pero sin
  * depender de una instancia de esa clase (los loaders corren fuera de React,
@@ -28,10 +30,14 @@ function mapFirebaseUser(firebaseUser: FirebaseUser, isDev: boolean): User {
 }
 
 async function readIsDev(uid: string): Promise<boolean> {
+  if (isDevCache.has(uid)) return isDevCache.get(uid)!;
   try {
     const snap = await getDoc(doc(firebaseService.firestore, "users", uid));
-    return snap.exists() ? snap.data()?.isDev === true : false;
+    const value = snap.exists() ? snap.data()?.isDev === true : false;
+    isDevCache.set(uid, value);
+    return value;
   } catch {
+    // Do not cache failures; next loader call can retry.
     return false;
   }
 }
