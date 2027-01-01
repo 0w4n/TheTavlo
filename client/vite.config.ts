@@ -61,12 +61,12 @@ export default defineConfig({
     base: "/",
     resolve: {
         alias: {
-            "#components": path.resolve(__dirname, "src/components"),
-            "#core": path.resolve(__dirname, "src/core"),
-            "#features": path.resolve(__dirname, "src/features"),
-            "#shared": path.resolve(__dirname, "src/shared"),
-            "#pages": path.resolve(__dirname, "src/pages"),
-            "#elements": path.resolve(__dirname, "src/elements"),
+            "#components": path.resolve(import.meta.dirname, "src/components"),
+            "#core": path.resolve(import.meta.dirname, "src/core"),
+            "#features": path.resolve(import.meta.dirname, "src/features"),
+            "#shared": path.resolve(import.meta.dirname, "src/shared"),
+            "#pages": path.resolve(import.meta.dirname, "src/pages"),
+            "#elements": path.resolve(import.meta.dirname, "src/elements"),
         },
     },
     build: {
@@ -74,24 +74,7 @@ export default defineConfig({
         emptyOutDir: true,
         target: "es2020",
         minify: true,
-        sourcemap: false,
-        rollupOptions: {
-            output: {
-                manualChunks: {
-                    "vendor-react": ["react", "react-dom", "react-router-dom"],
-                    firebase: ["firebase/app", "firebase/firestore", "firebase/auth"],
-                    d3: ["d3"],
-                    gsap: ["gsap", "@gsap/react"],
-                    "grid-layout": [
-                        "react-grid-layout",
-                        "react-resizable",
-                        "react-draggable",
-                    ],
-                    // Used by markdown/dirty-note rendering paths (kept out of the main app shell).
-                    markdown: ["marked", "dompurify"],
-                },
-            },
-        },
+        sourcemap: false
     },
     esbuild: {
         drop: ["console", "debugger"],
