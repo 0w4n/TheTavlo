@@ -37,9 +37,6 @@ import { TasksProvider } from '#features/task/presentation/context/TasksContext'
 import { EventsProvider } from '#features/events/presentation/context/eventContext';
 import { FirebaseEventRepository } from '#features/events/infrastructure/eventRepository.firebase';
 import { EventsService } from '#features/events/app/events.service';
-import { FirebaseDirtyNoteRepository } from '#features/dirtyNote/infrastructure/dirtyNoteRepository.firebase';
-import { DirtyNoteService } from '#features/dirtyNote/app/DirtyNote.service';
-import { DirtyNoteProvider } from '#features/dirtyNote/presentation/context/DirtyNoteContext';
 import type { User } from '#core/auth/domain/user.entity';
 import { AnnouncerProvider } from '#core/a11y/AnnouncerProvider';
 import { PluginRuntimeProvider } from '#features/plugins';
@@ -215,14 +212,6 @@ function ProviderApp() {
     return new TasksService(taskRepository);
   }, [panelScopeKey]);
 
-  const dirtyNoteService = useMemo(() => {
-    const dirtyNoteRepository = new FirebaseDirtyNoteRepository(
-      firebaseService.firestore,
-      getContext,
-    );
-    return new DirtyNoteService(dirtyNoteRepository);
-  }, [panelScopeKey]);
-
   const scheduleService = useMemo(() => {
     const scheduleRepository = new FirebaseScheduleRepository(
       firebaseService.firestore,
@@ -246,11 +235,9 @@ function ProviderApp() {
           <EventsProvider eventsService={eventService}>
             <InvitationProvider invitationService={invitationService}>
               <TasksProvider tasksService={taskService}>
-                <DirtyNoteProvider dirtyNoteService={dirtyNoteService}>
-                  <PanelPluginRuntime>
-                    <Outlet />
-                  </PanelPluginRuntime>
-                </DirtyNoteProvider>
+                <PanelPluginRuntime>
+                  <Outlet />
+                </PanelPluginRuntime>
               </TasksProvider>
             </InvitationProvider>
           </EventsProvider>

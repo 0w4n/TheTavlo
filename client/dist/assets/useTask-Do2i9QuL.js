@@ -1,0 +1,1 @@
+import{s as e,u as n}from"./index-BjGW5ctI.js";import{t}from"./TasksContext-BwDlLFNA.js";var r=n(e(),1);function i(){let e=r.useContext(t);if(!e)throw Error(`useTasks debe usarse dentro de TasksProvider`);return e}export{i as t};

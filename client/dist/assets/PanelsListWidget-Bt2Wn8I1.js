@@ -1,0 +1,1 @@
+import{n}from"./index-BjGW5ctI.js";import{d as t}from"./usePanelRole-Ds0nFn83.js";import{n as e}from"./panelsWidget-FZn5Sfz8.js";var r=n();function i({multiSelection:n}){let{state:i}=t(),a=i.status===`panel`?i.subPanels:[];return r.jsx(e,{items:a,config:{typeView:`list`},multiSelection:n})}export{i as default};

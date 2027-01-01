@@ -124,15 +124,6 @@ export const WIDGET_TEMPLATES: WidgetTemplate[] = [
     },
   },
   {
-    type: "dirty-note",
-    title: "DirtyNote",
-    description: "Editor Markdown del panel, con estado y descarga en .md/.pdf",
-    icon: "IconMarkdown",
-    category: "other",
-    commingSoon: false,
-    defaultConfig: {},
-  },
-  {
     type: "panels-list",
     title: "Lista de Paneles",
     description: "Acceso rápido a tus paneles",
@@ -142,14 +133,5 @@ export const WIDGET_TEMPLATES: WidgetTemplate[] = [
     defaultConfig: {
       showIcons: true,
     },
-  },
-  {
-    type: "cooking-book",
-    title: "Libro de cocina",
-    description: "",
-    icon: "IconChefHat",
-    category: "productivity",
-    commingSoon: false,
-    defaultConfig: {},
   },
 ];

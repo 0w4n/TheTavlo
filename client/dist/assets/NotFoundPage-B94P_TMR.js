@@ -1,0 +1,1 @@
+import{n}from"./index-BjGW5ctI.js";import{b as t}from"./usePanelRole-Ds0nFn83.js";var e=n();function r(){return e.jsxs(`div`,{style:{textAlign:`center`,padding:`4rem 1rem`},children:[e.jsx(`h1`,{children:`404`}),e.jsx(`p`,{children:`La página que buscás no existe.`}),e.jsx(t,{to:`/home`,children:`Volver al inicio`})]})}export{r as default};

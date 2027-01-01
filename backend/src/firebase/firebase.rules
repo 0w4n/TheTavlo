@@ -56,7 +56,7 @@ service cloud.firestore {
         );
     }
 
-    // Para subcolecciones (widgets, task, event, dirtyNote)
+    // Para subcolecciones (widgets, task, event, etc.)
     function canReadPanelChild(userId, panelId) {
       let panel = get(
         /databases/$(database)/documents/users/$(userId)/panels/$(panelId)
@@ -136,13 +136,6 @@ service cloud.firestore {
       allow create, update, delete: if canWritePanelChild(userId, panelId);
     }
 
-    // ─── DirtyNote ──────────────────────────────────
-
-    match /users/{userId}/panels/{panelId}/dirtyNote/{dirtyNoteId} {
-      allow read: if canReadPanelChild(userId, panelId);
-      allow create, update, delete: if canWritePanelChild(userId, panelId);
-    }
-
     // ─── Plugins ────────────────────────────────────
     // Todo el acceso a estos datos va por el backend (Admin SDK, que IGNORA estas reglas).
     // Aquí solo se cierra el acceso directo de clientes. `{x=**}` cubre documentos Y subcolecciones.
@@ -173,10 +166,6 @@ service cloud.firestore {
     }
     
     match /guests/{guestsId}/panels/{panelId}/tasks/{taskId} {
-      allow read, write, update, delete: if isOwner(guestsId);
-    }
-
-    match /guests/{guestsId}/panels/{panelId}/dirtyNote/{dirtyNoteId} {
       allow read, write, update, delete: if isOwner(guestsId);
     }
   }

@@ -6,9 +6,7 @@ import { widgetsRouter } from "../features/widgets/widgets.router.js";
 import { eventsRouter } from "../features/events/events.router.js";
 import { tasksRouter } from "../features/task/tasks.router.js";
 import { migrationRouter } from "../features/invitations/migration.router.js";
-import { dirtyNoteRouter } from "../features/dirtyNote/dirtyNote.router.js";
 import { scheduleRouter } from "../features/schedule/schedule.router.js";
-import { cookingBookRouter } from "../features/cookingBook/cookingBook.router.js";
 import { pluginsRouter } from "../features/plugins/plugins.router.js";
 import { riseRouter } from "../features/rise/rise.router.js";
 import { markdownRouter } from "../features/markdown/markdown.router.js";
@@ -21,9 +19,7 @@ export const appRouter = router({
   events: eventsRouter,
   tasks: tasksRouter,
   migration: migrationRouter,
-  dirtyNote: dirtyNoteRouter,
   schedule: scheduleRouter,
-  cookingBook: cookingBookRouter,
   plugins: pluginsRouter,
   rise: riseRouter,
   markdown: markdownRouter,

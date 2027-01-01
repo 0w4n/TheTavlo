@@ -1,0 +1,1 @@
+import{s as e,u as t}from"./index-BjGW5ctI.js";var n=t(e(),1),r=`TheTavlo`;function i(e){n.useEffect(()=>{let t=document.title;return document.title=e?`${e} - ${r}`:r,()=>{document.title=t}},[e])}export{i as t};

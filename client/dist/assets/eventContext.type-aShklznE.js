@@ -1,0 +1,1 @@
+import{s as e,u as t}from"./index-BjGW5ctI.js";var n=t(e(),1).createContext(void 0);export{n as t};

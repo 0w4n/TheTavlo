@@ -1,0 +1,1 @@
+var e=`tavlo:onboarding:pending`;function t(t){try{let n={...t,savedAt:new Date().toISOString()};window.localStorage.setItem(e,JSON.stringify(n))}catch{}}function n(){try{let t=window.localStorage.getItem(e);return t?JSON.parse(t):null}catch{return null}}function r(){try{window.localStorage.removeItem(e)}catch{}}export{n,t as r,r as t};

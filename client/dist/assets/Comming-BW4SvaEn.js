@@ -1,0 +1,1 @@
+import{n}from"./index-BjGW5ctI.js";import{n as t}from"./button-DrKvTsyM.js";import{b as e}from"./usePanelRole-Ds0nFn83.js";var r=n();function i(){return r.jsx(r.Fragment,{children:r.jsxs(`div`,{children:[r.jsx(`h1`,{children:`Estamos en ello`}),r.jsx(t,{name:`IconBuilding`}),r.jsx(`button`,{children:r.jsx(e,{to:`/home`,replace:!0})})]})})}export{i as default};

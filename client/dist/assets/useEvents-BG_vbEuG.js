@@ -1,0 +1,1 @@
+import{s as e,u as n}from"./index-BjGW5ctI.js";import{t}from"./eventContext.type-aShklznE.js";var r=n(e(),1);function i(){let e=r.useContext(t);if(!e)throw Error(`Necesitas tener el contexto dentro del provider`);return e}export{i as t};

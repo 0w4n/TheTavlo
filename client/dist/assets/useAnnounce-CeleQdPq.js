@@ -1,0 +1,1 @@
+import{s as e,u as t}from"./index-BjGW5ctI.js";import{u as n}from"./usePanelRole-Ds0nFn83.js";var r=t(e(),1);function i(){return r.useContext(n)}export{i as t};

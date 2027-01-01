@@ -1,0 +1,1 @@
+import{n}from"./index-BjGW5ctI.js";import{n as e,t}from"./StatisticSourceView-BV2twWcU.js";import{H as r,U as i}from"./usePanelRole-Ds0nFn83.js";var a=n();function o({config:n}){let o=e(n,r);return a.jsx(t,{sourceId:i,statisticIds:o})}export{o as default};
