@@ -1,7 +1,7 @@
 import { initializeApp, type FirebaseApp } from "firebase/app";
 import { getAuth, type Auth } from "firebase/auth";
-import { getFirestore, Firestore } from "firebase/firestore";
-import type { Analytics} from "firebase/analytics"
+import { getFirestore, type Firestore } from "firebase/firestore";
+import type { Analytics } from "firebase/analytics";
 
 const firebaseConfig = {
   apiKey: import.meta.env.CLIENT_FIREBASE_API_KEY,
@@ -16,12 +16,11 @@ const firebaseConfig = {
 class FirebaseService {
   private app: FirebaseApp;
   private _auth?: Auth;
-  private _firestore: Firestore;
+  private _firestore?: Firestore;
   private _analytics?: Analytics;
 
   constructor() {
     this.app = initializeApp(firebaseConfig);
-    this._firestore = getFirestore(this.app);
   }
 
   get auth(): Auth {
@@ -30,9 +29,10 @@ class FirebaseService {
   }
 
   get firestore(): Firestore {
+    this._firestore ??= getFirestore(this.app);
     return this._firestore;
   }
-  
+
   async initAnalytics(): Promise<Analytics | undefined> {
     if (this._analytics) return this._analytics;
     const { getAnalytics, isSupported } = await import("firebase/analytics");

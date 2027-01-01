@@ -18,7 +18,6 @@
   },
   "dependencies": {
     "@blobatar/react": "^2.7.0",
-    "@firebase/auth": "^1.13.11",
     "@gsap/react": "^2.1.2",
     "@tabler/icons-webfont": "^3.56.0",
     "@types/react-resizable": "^3.0.8",
