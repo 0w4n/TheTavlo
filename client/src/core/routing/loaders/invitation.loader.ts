@@ -1,5 +1,5 @@
 import { firebaseService } from "#core/appCore/infrastructure/firebase/firebaseConfig";
-import { onAuthStateChanged, type Auth, type User } from "@firebase/auth";
+import { onAuthStateChanged, type Auth, type User } from "firebase/auth";
 
 function getCurrentUser(auth: Auth) {
   return new Promise<User | null>((resolve, reject) => {

@@ -75,20 +75,47 @@ export default defineConfig({
         target: "es2020",
         minify: true,
         sourcemap: false,
+        // Computing gzip/brotli sizes for every chunk slows CI builds; the visualizer
+        // plugin already emits dist/bundle-stats.html with gzip/brotli for analysis.
+        reportCompressedSize: false,
         rollupOptions: {
             output: {
-                manualChunks: {
-                    "vendor-react": ["react", "react-dom", "react-router-dom"],
-                    firebase: ["firebase/app", "firebase/firestore", "firebase/auth"],
-                    d3: ["d3"],
-                    gsap: ["gsap", "@gsap/react"],
-                    "grid-layout": [
-                        "react-grid-layout",
-                        "react-resizable",
-                        "react-draggable",
-                    ],
-                    // Used by markdown/dirty-note rendering paths (kept out of the main app shell).
-                    markdown: ["marked", "dompurify"],
+                manualChunks(id) {
+                    if (!id.includes("node_modules")) return;
+
+                    // Keep the React runtime together for stable caching.
+                    if (
+                        id.includes("/node_modules/react/") ||
+                        id.includes("/node_modules/react-dom/") ||
+                        id.includes("/node_modules/react-router") ||
+                        id.includes("/node_modules/scheduler/")
+                    ) {
+                        return "vendor-react";
+                    }
+
+                    // Split Firebase by product so auth-only flows don't require the
+                    // Firestore/WebChannel payload in the same cacheable chunk.
+                    if (id.includes("/node_modules/firebase/") || id.includes("/node_modules/@firebase/")) {
+                        if (id.includes("/auth")) return "firebase-auth";
+                        if (id.includes("/firestore") || id.includes("/webchannel")) return "firebase-firestore";
+                        if (id.includes("/analytics") || id.includes("/installations")) return "firebase-analytics";
+                        return "firebase-core";
+                    }
+
+                    if (id.includes("/node_modules/d3")) return "d3";
+                    if (id.includes("/node_modules/gsap") || id.includes("/node_modules/@gsap/")) return "gsap";
+                    if (
+                        id.includes("/node_modules/react-grid-layout/") ||
+                        id.includes("/node_modules/react-resizable/") ||
+                        id.includes("/node_modules/react-draggable/")
+                    ) {
+                        return "grid-layout";
+                    }
+
+                    // Markdown/dirty-note rendering path (kept out of the app shell).
+                    if (id.includes("/node_modules/marked/") || id.includes("/node_modules/dompurify/")) {
+                        return "markdown";
+                    }
                 },
             },
         },
